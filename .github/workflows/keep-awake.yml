@@ -1,0 +1,20 @@
+# Supabase may pause free projects after a week with no activity.
+# This pings the database every two days so the site stays awake.
+# The key below is the public "publishable" key that's already in index.html; it can only read public posts.
+name: keep the database awake
+
+on:
+  schedule:
+    - cron: "23 7 */2 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read one post from Supabase
+        run: |
+          curl --fail --silent --show-error --max-time 30 \
+            "https://jodcqwodzcccqiosxupg.supabase.co/rest/v1/picks?select=id&limit=1" \
+            -H "apikey: sb_publishable_Ru3pMhB5rIwJrYmTVT2xog_DD3KYNrB" > /dev/null
+          echo "Database is awake."
