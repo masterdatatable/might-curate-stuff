@@ -147,6 +147,29 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .foot { text-align: center; font-size: 0.8125rem; margin: 0 0 32px; }
 .foot a { color: var(--muted); }
+.plink { color: inherit; text-decoration: none; }
+.plink:hover { text-decoration: underline; text-underline-offset: 3px; }
+a.me-link { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; border-radius: 999px; }
+a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
+.profile { margin-top: 18px; display: grid; gap: 18px; }
+.back { color: var(--muted); text-decoration: none; font-size: 0.875rem; }
+.back:hover { color: var(--ink); }
+.phead { display: flex; flex-wrap: wrap; gap: 16px 20px; align-items: center; padding: 20px; border: 1px solid var(--line); border-radius: var(--r); background: radial-gradient(120% 90% at 50% -20%, rgba(200, 204, 234, 0.12), transparent 60%), var(--surface); }
+.pavatar { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; background: #000; flex: none; display: grid; place-items: center; font-family: var(--font-display); font-size: 2rem; color: var(--accent); }
+.pinfo { flex: 1 1 220px; min-width: 0; display: grid; gap: 4px; }
+.pname { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; font-size: 2.1rem; line-height: 1.05; margin: 0; overflow-wrap: anywhere; }
+.pbadge { font-family: var(--font-label); font-weight: 800; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; background: #000; color: var(--ink); border-radius: 3px; padding: 2px 7px 3px; vertical-align: middle; margin-left: 8px; }
+.psub { color: var(--muted); font-size: 0.875rem; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 6px; }
+.stat b { font-family: var(--font-display); font-weight: 400; font-size: 1.4rem; margin-right: 5px; font-variant-numeric: tabular-nums; }
+.stat { color: var(--muted); font-size: 0.875rem; }
+.name-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.name-form input { flex: 1 1 200px; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 1rem; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.clist { display: grid; gap: 10px; }
+.citem { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 4px; }
+.citem p { margin: 0; overflow-wrap: anywhere; }
+.citem .on { font-size: 0.8125rem; color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: color-mix(in oklab, var(--accent) 35%, var(--line)); } }
 </style>
@@ -164,6 +187,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
 <main class="wrap">
   <div class="demo-note" id="notice" hidden></div>
 
+  <div id="homeView">
   <div class="toolbar">
     <div class="search">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
@@ -192,6 +216,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
     <button class="btn ghost" id="clearAll" type="button" hidden>Clear all filters</button>
   </div>
   <section class="grid" id="grid" aria-live="polite"></section>
+  </div>
+  <section class="profile" id="profileView" hidden></section>
   <p class="foot"><a href="privacy.html">Privacy</a></p>
 </main>
 
@@ -277,7 +303,7 @@ async function loadAll() {
   if (!sb) { notice("Couldn't load the site's database library. Check your connection and refresh."); return; }
   const [picks, profiles] = await Promise.all([
     sb.from("picks").select("*, reactions(user_id, kind), comments(id, user_id, text, created_at)").order("created_at", { ascending: false }),
-    sb.from("profiles").select("id, name, avatar_url, is_owner"),
+    sb.from("profiles").select("id, name, avatar_url, is_owner, created_at"),
   ]);
   if (picks.error || profiles.error) {
     console.error(picks.error || profiles.error);
@@ -504,14 +530,103 @@ function activeFilterCount() {
 }
 
 /* ---------- Rendering ---------- */
-function render() { renderViewer(); renderCats(); renderFilters(); renderGrid(); }
+function render() {
+  renderViewer();
+  const pid = routeProfile();
+  $("homeView").hidden = !!pid;
+  $("profileView").hidden = !pid;
+  $("addBtn").hidden = !!pid && pid !== state.me;
+  if (pid) { renderProfile(pid); return; }
+  renderCats(); renderFilters(); renderGrid();
+}
+
+/* ---------- Profiles: #u-<id> opens a person's page ---------- */
+let profileTab = "picks", editingName = false, nameErr = "";
+function routeProfile() {
+  const m = location.hash.match(/^#u-([0-9a-f-]{36})$/i);
+  return m ? m[1].toLowerCase() : null;
+}
+function profileLink(id) { return h("a", { class: "plink", href: "#u-" + id }, personName(id)); }
+
+function renderProfile(id) {
+  const box = $("profileView");
+  const back = h("a", { class: "back", href: "#" }, "← All picks");
+  if (!state.loaded) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "Loading…"))); return; }
+  const prof = state.profiles[id];
+  if (!prof) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "No one here"), h("p", null, "This profile doesn't exist, or the person deleted their account."))); return; }
+
+  const isMe = id === state.me;
+  const picks = state.posts.filter(p => p.by === id);
+  const tried = state.posts.filter(p => p.tried.includes(id));
+  const liked = state.posts.filter(p => p.likes.includes(id));
+  const comments = state.posts.flatMap(p => p.comments.filter(c => c.by === id).map(c => ({ ...c, post: p }))).sort((a, b) => b.at - a.at);
+  const likesReceived = picks.reduce((n, p) => n + p.likes.filter(u => u !== id).length, 0);
+
+  const initial = (prof.name || "?").trim().charAt(0).toUpperCase();
+  const avatar = prof.avatar_url && isSafeUrl(prof.avatar_url)
+    ? h("img", { class: "pavatar", src: prof.avatar_url, alt: "", referrerpolicy: "no-referrer", onerror: e => e.target.replaceWith(h("div", { class: "pavatar", "aria-hidden": "true" }, initial)) })
+    : h("div", { class: "pavatar", "aria-hidden": "true" }, initial);
+
+  let nameBlock;
+  if (isMe && editingName) {
+    nameBlock = h("form", { class: "name-form", onsubmit: async e => {
+      e.preventDefault();
+      const val = $("pName").value.replace(/\s+/g, " ").trim();
+      if (!val) { nameErr = "Your name can't be empty."; render(); return; }
+      if (val.length > 40) { nameErr = "Keep it to 40 characters or fewer."; render(); return; }
+      e.target.querySelector("button[type=submit]").disabled = true;
+      const { error } = await sb.from("profiles").update({ name: val }).eq("id", state.me);
+      if (error) { console.error(error); nameErr = "Couldn't save your name: " + error.message; render(); return; }
+      editingName = false; nameErr = "";
+      await loadAll();
+    } },
+      h("label", { class: "sr", for: "pName" }, "Display name"),
+      h("input", { id: "pName", type: "text", maxlength: "40", value: prof.name || "", autocomplete: "nickname" }),
+      h("button", { class: "btn primary", type: "submit" }, "Save name"),
+      h("button", { class: "btn ghost", type: "button", onclick: () => { editingName = false; nameErr = ""; render(); } }, "Cancel"),
+      nameErr ? h("div", { class: "err", role: "alert", style: "flex-basis:100%" }, nameErr) : null);
+  } else {
+    nameBlock = h("h1", { class: "pname" }, prof.name || "Someone", prof.is_owner ? h("span", { class: "pbadge" }, "owner") : null);
+  }
+
+  const joined = prof.created_at ? new Date(prof.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "";
+  const stat = (n, label) => h("span", { class: "stat" }, h("b", null, String(n)), label);
+  const head = h("div", { class: "phead" },
+    avatar,
+    h("div", { class: "pinfo" },
+      nameBlock,
+      h("div", { class: "psub" }, (isMe ? "This is you" : "Member") + (joined ? " · joined " + joined : "")),
+      h("div", { class: "stats" }, stat(picks.length, picks.length === 1 ? "pick" : "picks"), stat(likesReceived, "likes received"), stat(tried.length, "tried"), stat(comments.length, comments.length === 1 ? "comment" : "comments"))),
+    isMe && !editingName ? h("button", { class: "btn", type: "button", onclick: () => { editingName = true; render(); requestAnimationFrame(() => { const i = $("pName"); i?.focus(); i?.select(); }); } }, "Edit name") : null);
+
+  const TABS = [["picks", "Picks", picks.length], ["tried", "Tried", tried.length], ["liked", "Liked", liked.length], ["comments", "Comments", comments.length]];
+  const tabs = h("div", { class: "tabs", role: "group", "aria-label": "Activity" }, ...TABS.map(([key, label, n]) =>
+    h("button", { class: "chip", type: "button", "aria-pressed": String(profileTab === key), onclick: () => { profileTab = key; render(); } }, label, h("span", { class: "n" }, n))));
+
+  const who = isMe ? "You haven't" : (prof.name || "They") + " hasn't";
+  let body;
+  if (profileTab === "comments") {
+    body = comments.length
+      ? h("div", { class: "clist" }, ...comments.map(c => h("div", { class: "citem" },
+          h("p", null, c.text),
+          h("span", { class: "on" }, "on ", h("b", null, c.post.title), " by ", profileLink(c.post.by), " · " + ago(c.at)))))
+      : h("div", { class: "empty" }, h("p", null, who + " commented on anything yet."));
+  } else {
+    const list = { picks, tried, liked }[profileTab];
+    const emptyMsg = { picks: who + " posted any picks yet.", tried: who + " marked anything as tried yet.", liked: who + " liked any picks yet." }[profileTab];
+    body = list.length ? h("section", { class: "grid" }, ...list.map(cardEl)) : h("div", { class: "empty" }, h("p", null, emptyMsg),
+      isMe && profileTab === "picks" ? h("button", { class: "btn primary", type: "button", onclick: () => openEditor(null) }, "+ Add a pick") : null);
+  }
+  box.replaceChildren(back, head, tabs, body);
+}
+window.addEventListener("hashchange", () => { editingName = false; nameErr = ""; profileTab = "picks"; pendingDelete = null; render(); window.scrollTo(0, 0); });
 
 function renderViewer() {
   const box = $("account");
   if (!state.me) { box.replaceChildren(h("button", { class: "btn", type: "button", onclick: signIn }, "Sign in with Google")); return; }
   const me = state.profiles[state.me] || {};
-  const pic = me.avatar_url && isSafeUrl(me.avatar_url) ? h("img", { class: "avatar", src: me.avatar_url, alt: "", referrerpolicy: "no-referrer" }) : null;
-  box.replaceChildren(pic, h("span", { class: "who" }, (me.name || "You") + (state.isOwner ? " · owner" : "")), h("button", { class: "btn ghost", type: "button", onclick: signOut }, "Sign out"));
+  const pic = me.avatar_url && isSafeUrl(me.avatar_url) ? h("img", { class: "avatar", src: me.avatar_url, alt: "", referrerpolicy: "no-referrer", onerror: e => e.target.remove() }) : null;
+  box.replaceChildren(h("a", { class: "me-link", href: "#u-" + state.me, title: "Your profile" }, pic, h("span", { class: "who" }, (me.name || "You") + (state.isOwner ? " · owner" : ""))), h("button", { class: "btn ghost", type: "button", onclick: signOut }, "Sign out"));
 }
 
 function renderCats() {
@@ -617,7 +732,7 @@ function cardEl(p) {
   const card = h("article", { class: "card" },
     h("div", { class: "row" }, h("span", { class: "cat-tag", style: "--c:" + c.c }, c.label), starsEl(p.rating)),
     h("h3", null, titleNode),
-    h("div", { class: "meta" }, h("b", null, personName(p.by)), " · " + ago(p.createdAt)),
+    h("div", { class: "meta" }, h("b", null, profileLink(p.by)), " · " + ago(p.createdAt)),
     p.why ? h("p", { class: "why" }, p.why) : null,
     dets.length ? h("div", { class: "details" }, dets) : null,
     h("div", { class: "actions" },
@@ -634,7 +749,7 @@ function cardEl(p) {
 function commentsEl(p) {
   const me = state.me;
   const list = p.comments.map(cm => h("div", { class: "comment" },
-    h("p", null, h("span", { class: "who" }, personName(cm.by) + ": "), cm.text),
+    h("p", null, h("span", { class: "who" }, profileLink(cm.by), ": "), cm.text),
     (me && (cm.by === me || state.isOwner)) ? h("button", { class: "btn ghost danger", type: "button", "aria-label": "Delete comment", onclick: async () => { const { error } = await sb.from("comments").delete().eq("id", cm.id); if (error) return fail(error, "delete that comment"); p.comments = p.comments.filter(x => x.id !== cm.id); render(); } }, "Delete") : null));
   const inputId = "c-" + p.id;
   const form = h("form", { class: "cform", onsubmit: async e => {

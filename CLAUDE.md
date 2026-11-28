@@ -20,6 +20,7 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 - When a pasted link has tracking tags (utm_*, fbclid, YouTube/Spotify `si`, Amazon `ref`…) or is a redirect wrapper (google.com/url, l.facebook.com), the form warns and offers "Remove tracking" (`cleanLink` in `index.html`). It warns, never strips silently.
 - Reactions: 👍 like, ✅ "I tried it", 💬 comments.
 - Everyone edits/deletes only their own posts and comments; the owner can delete anything.
+- Profiles: `#u-<user id>` shows a person's page (name, stats, tabs for Picks / Tried / Liked / Comments). Anyone can view; people can change only their own display name (`supabase/002_profile_names.sql`).
 - Browsing should be open to anyone with the link; posting/reacting requires Google sign-in (Stage 2).
 - Filters: category, poster, rating, tried/not tried, genre, language, length, city, price, platform; filters appear only when they apply.
 

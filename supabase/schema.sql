@@ -123,3 +123,13 @@ $$;
 drop trigger if exists picks_touch on public.picks;
 create trigger picks_touch before update on public.picks
   for each row execute function public.touch_updated_at();
+
+-- ---------- Display names (also in 002_profile_names.sql) ----------
+-- People can change only the name on their own profile, never is_owner.
+alter table public.profiles drop constraint if exists profiles_name_len;
+alter table public.profiles add constraint profiles_name_len check (char_length(btrim(name)) between 1 and 40) not valid;
+revoke update on public.profiles from anon, authenticated;
+grant update (name) on public.profiles to authenticated;
+drop policy if exists "edit own profile" on public.profiles;
+create policy "edit own profile" on public.profiles for update to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());
