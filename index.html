@@ -41,6 +41,8 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; b
 header.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-block: 12px; }
 .brand { font-family: var(--font-display); font-weight: 400; font-size: 1.7rem; letter-spacing: 0.02em; line-height: 1.1; margin: 0; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
 .brand .idk { font-family: var(--font-label); font-weight: 800; font-size: 0.55em; letter-spacing: 0.04em; background: #000; color: var(--ink); padding: 3px 7px 4px; border-radius: 3px; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #000; }
+.viewer .who { color: var(--ink); font-weight: 600; max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viewer { display: flex; align-items: center; gap: 8px; color: #C9CCD6; font-size: 0.875rem; margin-left: auto; }
 .viewer select { background: #000; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; color: var(--ink); font-weight: 600; }
 @media (max-width: 560px) {
@@ -148,19 +150,13 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
 <header class="top">
   <div class="wrap">
     <h1 class="brand">might curate stuff <span class="idk">idk</span></h1>
-    <div class="viewer">
-      <label for="viewer">Viewing as</label>
-      <select id="viewer"></select>
-    </div>
+    <div class="viewer" id="account"></div>
     <button class="btn primary" id="addBtn" type="button">+ Add a pick</button>
   </div>
 </header>
 
 <main class="wrap">
-  <div class="demo-note">
-    <span class="grow"><strong>Stage 1 demo.</strong> Priya, Alex, Sam and Jordan are pretend friends with example posts. Everything you add is saved only in this browser.</span>
-    <span id="resetWrap"></span>
-  </div>
+  <div class="demo-note" id="notice" hidden></div>
 
   <div class="toolbar">
     <div class="search">
@@ -205,7 +201,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
     </div>
     <div class="ai-row" id="aiRow">
       <button class="btn primary" type="button" id="aiBtn">✨ Auto-fill details</button>
-      <span class="status" id="aiStatus">Paste a link or type a title, then auto-fill.</span>
+      <span class="status" id="aiStatus">Paste a link, then auto-fill.</span>
     </div>
     <div class="two">
       <div class="field">
@@ -231,18 +227,16 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
   </form>
 </dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 (() => {
 "use strict";
 
 /* ---------- Static config ---------- */
-const PEOPLE = [
-  { id: "you", name: "You (owner)" },
-  { id: "priya", name: "Priya" },
-  { id: "alex", name: "Alex" },
-  { id: "sam", name: "Sam" },
-  { id: "jordan", name: "Jordan" },
-];
+/* Supabase project (both values are public by design; security comes from the database rules in supabase/schema.sql) */
+const SUPABASE_URL = "https://jodcqwodzcccqiosxupg.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Ru3pMhB5rIwJrYmTVT2xog_DD3KYNrB";
+const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 const F = (k, label, type = "text", unit = "") => ({ k, label, type, unit });
 const CATS = [
   { id: "movie", label: "Movie", c: "#C2410C", fields: [F("genre","Genre"), F("runtime","Runtime","num","min"), F("language","Language"), F("year","Year","num"), F("director","Director")] },
@@ -259,57 +253,55 @@ const CATS = [
   { id: "other", label: "Other", c: "#6B7280", fields: [] },
 ];
 const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
-const STORE_KEY = "friendpicks.stage1.v1";
 const DAY = 86400000;
 
-/* ---------- Sample data (pretend friends) ---------- */
-function seedPosts() {
-  const now = Date.now();
-  const S = (id, by, daysAgo, category, title, url, rating, why, details, likes, tried, comments = [], aiFields = []) => ({
-    id, by, createdAt: now - daysAgo * DAY, category, title, url, rating, why, details, likes, tried, aiFields,
-    comments: comments.map(([cby, text], i) => ({ id: id + "c" + i, by: cby, text, at: now - daysAgo * DAY + (i + 1) * 3600000 })),
-  });
-  return [
-    S("s1","priya",2,"movie","Past Lives","https://letterboxd.com/film/past-lives/",5,"Quiet, devastating, and somehow hopeful. Watch it with someone you've known forever.",{genre:"Drama/Romance",runtime:106,language:"Korean/English",year:2023,director:"Celine Song"},["alex","sam","you"],["sam"],[["sam","The bar scene. That's all I'll say."]]),
-    S("s2","alex",4,"tv","Severance","https://www.imdb.com/find/?q=Severance",5,"Best mystery-box show in years. Don't read anything about it before you start.",{genre:"Sci-fi/Thriller",seasons:2,episodes:19,episodeLength:50,language:"English",year:2022,whereToWatch:"Apple TV+"},["priya","jordan"],["priya","jordan","you"],[["jordan","Season 2 finale broke me"],["priya","Waffle party!!"]]),
-    S("s3","sam",6,"book","Project Hail Mary","https://www.goodreads.com/search?q=project+hail+mary",5,"Funniest science-heavy book I've read. The audiobook is great too.",{genre:"Sci-fi",author:"Andy Weir",pages:476,year:2021},["you","alex","priya","jordan"],["alex"]),
-    S("s4","you",1,"article","How to Do Great Work","https://paulgraham.com/greatwork.html",4,"Long, but I keep coming back to the section on curiosity.",{genre:"Careers/Creativity",wordCount:11000,readingTime:48,source:"paulgraham.com",author:"Paul Graham"},["sam"],[],[],["wordCount","readingTime"]),
-    S("s5","jordan",9,"music","Random Access Memories","https://open.spotify.com/search/Random%20Access%20Memories",4,"Put it on for a long drive and play it start to finish.",{artist:"Daft Punk",genre:"Electronic/Disco",language:"English",format:"Album"},["priya"],["priya","sam"]),
-    S("s6","alex",12,"podcast","Hardcore History","https://open.spotify.com/search/Hardcore%20History",5,"Each episode is basically an audiobook. Start with Blueprint for Armageddon.",{host:"Dan Carlin",genre:"History",episodeLength:300,language:"English"},["sam","you"],["sam"],[["you","Five hours an episode?! Okay, I'm in."]]),
-    S("s7","priya",15,"place","Golden Gate Park","https://www.google.com/maps/search/Golden+Gate+Park",4,"Rent a bike and ride all the way out to Ocean Beach.",{city:"San Francisco",type:"Park",priceLevel:"Free"},["jordan"],["jordan","alex"]),
-    S("s8","sam",3,"food","Tartine Bakery","https://www.google.com/maps/search/Tartine+Bakery+San+Francisco",5,"Get the morning bun. Go early, the line is real.",{city:"San Francisco",type:"Bakery",cuisine:"Pastries",priceLevel:"$$"},["priya","you","alex"],["priya"]),
-    S("s9","jordan",20,"product","Kindle Paperwhite","https://www.amazon.com/s?k=kindle+paperwhite",4,"Waterproof, so I finally read in the bath.",{brand:"Amazon",type:"E-reader",priceRange:"$$"},["sam"],[]),
-    S("s10","you",8,"app","Stardew Valley","https://store.steampowered.com/app/413150/Stardew_Valley/",5,"Cozy, endless, and great in co-op with friends.",{platform:"PC/Switch/Mobile",genre:"Farming sim",pricing:"Paid"},["alex","priya","sam"],["alex","priya"],[["alex","Farm night this Friday?"]]),
-    S("s11","sam",25,"movie","Spirited Away","https://letterboxd.com/film/spirited-away/",5,"Rewatched it as an adult and caught so much I missed as a kid.",{genre:"Animation/Fantasy",runtime:125,language:"Japanese",year:2001,director:"Hayao Miyazaki"},["priya","jordan","you","alex"],["priya","jordan","you"]),
-    S("s12","priya",30,"tv","Fleabag","https://www.imdb.com/find/?q=Fleabag",5,"Twelve perfect episodes. You can finish it in a weekend.",{genre:"Comedy/Drama",seasons:2,episodes:12,episodeLength:27,language:"English",year:2016,whereToWatch:"Prime Video"},["sam","alex"],["sam","alex","jordan"]),
-    S("s13","jordan",5,"book","Atomic Habits","https://www.goodreads.com/search?q=atomic+habits",3,"A bit repetitive, but the habit-stacking idea actually stuck with me.",{genre:"Self-help",author:"James Clear",pages:320,year:2018},["you"],["you","priya"],[["priya","Agree on repetitive. Chapter 1 is the whole book."]]),
-    S("s14","alex",7,"food","Joe's Pizza","https://www.google.com/maps/search/Joe%27s+Pizza+New+York",4,"The classic New York slice. Fold it.",{city:"New York",type:"Pizzeria",cuisine:"Pizza",priceLevel:"$"},["jordan","sam"],["jordan"]),
-    S("s15","priya",0.3,"music","Espresso","https://open.spotify.com/search/Espresso%20Sabrina%20Carpenter",3,"Will be stuck in your head for a week. You've been warned.",{artist:"Sabrina Carpenter",genre:"Pop",language:"English",format:"Single"},["jordan","alex"],["jordan","alex","sam"]),
-    S("s16","sam",1.5,"video","Kurzgesagt: The Immune System Explained","https://www.youtube.com/results?search_query=kurzgesagt+immune+system+explained",5,"Best 7 minutes of biology you'll ever watch. The animation is gorgeous.",{creator:"Kurzgesagt",genre:"Science",length:7,language:"English"},["priya","you"],["priya"]),
-  ];
+/* ---------- State, loaded from the shared database ---------- */
+let state = { me: null, isOwner: false, profiles: {}, posts: [], loaded: false };
+
+function notice(msg, kind) {
+  const n = $("notice");
+  if (!msg) { n.hidden = true; n.replaceChildren(); return; }
+  n.hidden = false;
+  n.replaceChildren(...[h("span", { class: "grow" }, msg), kind === "signin" ? h("button", { class: "btn primary", type: "button", onclick: signIn }, "Sign in with Google") : null].filter(Boolean));
 }
 
-/* ---------- State + storage (browser only, may be unavailable) ---------- */
-let state = load();
-function load() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (raw) {
-      const s = JSON.parse(raw);
-      if (s && Array.isArray(s.posts)) {
-        if ((s.seedV || 1) < 2) {   // keep the viewer's own posts; add links + the video example to the samples
-          const fresh = seedPosts();
-          for (const f of fresh) { const p = s.posts.find(x => x.id === f.id); if (p && !p.url) p.url = f.url; }
-          if (!s.posts.some(x => x.id === "s16")) s.posts.push(fresh.find(x => x.id === "s16"));
-          s.seedV = 2;
-        }
-        return s;
-      }
-    }
-  } catch (e) {}
-  return { me: "you", posts: seedPosts(), seedV: 2 };
+async function loadAll() {
+  if (!sb) { notice("Couldn't load the site's database library. Check your connection and refresh."); return; }
+  const [picks, profiles] = await Promise.all([
+    sb.from("picks").select("*, reactions(user_id, kind), comments(id, user_id, text, created_at)").order("created_at", { ascending: false }),
+    sb.from("profiles").select("id, name, avatar_url, is_owner"),
+  ]);
+  if (picks.error || profiles.error) {
+    console.error(picks.error || profiles.error);
+    notice("Couldn't load picks right now. Refresh to try again.");
+    return;
+  }
+  state.profiles = Object.fromEntries(profiles.data.map(p => [p.id, p]));
+  state.isOwner = !!(state.me && state.profiles[state.me]?.is_owner);
+  state.posts = picks.data.map(r => ({
+    id: r.id, by: r.user_id, createdAt: Date.parse(r.created_at), category: r.category, title: r.title, url: r.url,
+    rating: r.rating || 0, why: r.why, details: r.details || {}, aiFields: r.ai_fields || [],
+    likes: (r.reactions || []).filter(x => x.kind === "like").map(x => x.user_id),
+    tried: (r.reactions || []).filter(x => x.kind === "tried").map(x => x.user_id),
+    comments: (r.comments || []).map(c => ({ id: c.id, by: c.user_id, text: c.text, at: Date.parse(c.created_at) })).sort((a, b) => a.at - b.at),
+  }));
+  state.loaded = true;
+  render();
 }
-function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+async function signIn() {
+  if (!sb) return;
+  const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
+  if (error) notice("Google sign-in isn't working yet: " + error.message);
+}
+async function signOut() { await sb?.auth.signOut(); }
+function needSignIn(what) {
+  if (state.me) return false;
+  notice("Sign in to " + what + ". Browsing is open to everyone; posting and reacting need a Google account.", "signin");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  return true;
+}
+function fail(error, what) { console.error(error); notice("Couldn't " + what + ". " + (error?.message || "Try again.")); }
 
 const filt = { q: "", cats: new Set(), poster: "", minRating: 0, hasLink: false, notTriedByMe: false, triedByFriends: false,
   genres: new Set(), languages: new Set(), lengths: new Set(), cities: new Set(), prices: new Set(), platforms: new Set(), sort: "newest" };
@@ -332,7 +324,7 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-const personName = id => id === state.me ? "You" : (id === "you" ? "Owner" : (PEOPLE.find(p => p.id === id)?.name || "Someone"));
+const personName = id => id === state.me ? "You" : (state.profiles[id]?.name || "Someone");
 const isSafeUrl = u => typeof u === "string" && /^https:\/\//i.test(u.trim());
 function ago(t) {
   const s = Math.max(1, (Date.now() - t) / 1000);
@@ -440,8 +432,11 @@ function activeFilterCount() {
 function render() { renderViewer(); renderCats(); renderFilters(); renderGrid(); }
 
 function renderViewer() {
-  const sel = $("viewer");
-  sel.replaceChildren(...PEOPLE.map(p => h("option", { value: p.id, selected: p.id === state.me }, p.name)));
+  const box = $("account");
+  if (!state.me) { box.replaceChildren(h("button", { class: "btn", type: "button", onclick: signIn }, "Sign in with Google")); return; }
+  const me = state.profiles[state.me] || {};
+  const pic = me.avatar_url && isSafeUrl(me.avatar_url) ? h("img", { class: "avatar", src: me.avatar_url, alt: "", referrerpolicy: "no-referrer" }) : null;
+  box.replaceChildren(pic, h("span", { class: "who" }, (me.name || "You") + (state.isOwner ? " · owner" : "")), h("button", { class: "btn ghost", type: "button", onclick: signOut }, "Sign out"));
 }
 
 function renderCats() {
@@ -489,7 +484,7 @@ function group(label, ...opts) { return h("div", { class: "fgroup" }, h("span", 
 function renderFilters() {
   const fv = facetValues();
   const posterSel = h("select", { "aria-label": "Posted by", onchange: e => { filt.poster = e.target.value; render(); } },
-    h("option", { value: "" }, "Anyone"), ...PEOPLE.map(p => h("option", { value: p.id, selected: filt.poster === p.id }, personName(p.id))));
+    h("option", { value: "" }, "Anyone"), ...[...new Set(state.posts.map(p => p.by))].map(id => h("option", { value: id, selected: filt.poster === id }, personName(id))));
   const ratingOpts = [0, 3, 4, 5].map(r => h("button", { class: "chip", type: "button", "aria-pressed": String(filt.minRating === r), onclick: () => { filt.minRating = r; render(); } }, r ? "★ " + r + (r < 5 ? "+" : "") : "Any"));
   const kids = [
     group("Posted by", posterSel),
@@ -517,19 +512,27 @@ function starsEl(r) {
 function cardEl(p) {
   const c = CAT[p.category] || CAT.other;
   const me = state.me;
-  const canEdit = p.by === me;
-  const canDelete = canEdit || me === "you";
+  const canEdit = !!me && p.by === me;
+  const canDelete = !!me && (canEdit || state.isOwner);
   const titleNode = isSafeUrl(p.url) ? h("a", { href: p.url.trim(), target: "_blank", rel: "noopener noreferrer" }, p.title) : p.title;
   const dets = c.fields.filter(f => p.details?.[f.k] != null && p.details[f.k] !== "").map(f =>
     h("span", { class: "det" + ((p.aiFields || []).includes(f.k) ? " ai" : ""), title: (p.aiFields || []).includes(f.k) ? "Auto-filled by AI, double-check it" : null },
       h("span", { class: "k" }, f.label + " "), fmtVal(f, p.details[f.k])));
   const liked = p.likes.includes(me), tried = p.tried.includes(me), open = openComments.has(p.id);
-  const toggle = (arr) => { const i = arr.indexOf(me); i >= 0 ? arr.splice(i, 1) : arr.push(me); save(); render(); };
+  const toggle = async (arr, kind) => {
+    if (needSignIn("react")) return;
+    const i = arr.indexOf(me), had = i >= 0;
+    had ? arr.splice(i, 1) : arr.push(me); render();
+    const { error } = had
+      ? await sb.from("reactions").delete().match({ pick_id: p.id, user_id: me, kind })
+      : await sb.from("reactions").insert({ pick_id: p.id, kind });
+    if (error) { had ? arr.push(me) : arr.splice(arr.indexOf(me), 1); render(); fail(error, "save that reaction"); }
+  };
 
   let manage = [];
   if (pendingDelete === p.id) {
     manage = [h("span", { class: "confirm" }, "Delete this pick?",
-      h("button", { class: "btn danger", type: "button", onclick: () => { state.posts = state.posts.filter(x => x.id !== p.id); pendingDelete = null; save(); render(); } }, "Delete"),
+      h("button", { class: "btn danger", type: "button", onclick: async () => { const { error } = await sb.from("picks").delete().eq("id", p.id); pendingDelete = null; if (error) return fail(error, "delete that pick"); state.posts = state.posts.filter(x => x.id !== p.id); render(); } }, "Delete"),
       h("button", { class: "btn ghost", type: "button", onclick: () => { pendingDelete = null; render(); } }, "Keep"))];
   } else {
     if (canEdit) manage.push(h("button", { class: "btn ghost", type: "button", onclick: () => openEditor(p) }, "Edit"));
@@ -543,8 +546,8 @@ function cardEl(p) {
     p.why ? h("p", { class: "why" }, p.why) : null,
     dets.length ? h("div", { class: "details" }, dets) : null,
     h("div", { class: "actions" },
-      h("button", { class: "react", type: "button", "aria-pressed": String(liked), onclick: () => toggle(p.likes), "aria-label": "Like, " + p.likes.length + " likes" }, "👍 " + p.likes.length),
-      h("button", { class: "react", type: "button", "aria-pressed": String(tried), onclick: () => toggle(p.tried), "aria-label": "I tried it, " + p.tried.length + " people tried" }, "✅ Tried " + p.tried.length),
+      h("button", { class: "react", type: "button", "aria-pressed": String(liked), onclick: () => toggle(p.likes, "like"), "aria-label": "Like, " + p.likes.length + " likes" }, "👍 " + p.likes.length),
+      h("button", { class: "react", type: "button", "aria-pressed": String(tried), onclick: () => toggle(p.tried, "tried"), "aria-label": "I tried it, " + p.tried.length + " people tried" }, "✅ Tried " + p.tried.length),
       h("button", { class: "react", type: "button", "aria-expanded": String(open), onclick: () => { open ? openComments.delete(p.id) : openComments.add(p.id); render(); } }, "💬 " + p.comments.length),
       h("span", { class: "spacer" }), ...manage),
   );
@@ -557,13 +560,18 @@ function commentsEl(p) {
   const me = state.me;
   const list = p.comments.map(cm => h("div", { class: "comment" },
     h("p", null, h("span", { class: "who" }, personName(cm.by) + ": "), cm.text),
-    (cm.by === me || me === "you") ? h("button", { class: "btn ghost danger", type: "button", "aria-label": "Delete comment", onclick: () => { p.comments = p.comments.filter(x => x.id !== cm.id); save(); render(); } }, "Delete") : null));
+    (me && (cm.by === me || state.isOwner)) ? h("button", { class: "btn ghost danger", type: "button", "aria-label": "Delete comment", onclick: async () => { const { error } = await sb.from("comments").delete().eq("id", cm.id); if (error) return fail(error, "delete that comment"); p.comments = p.comments.filter(x => x.id !== cm.id); render(); } }, "Delete") : null));
   const inputId = "c-" + p.id;
-  const form = h("form", { class: "cform", onsubmit: e => {
+  const form = h("form", { class: "cform", onsubmit: async e => {
     e.preventDefault();
+    if (needSignIn("comment")) return;
     const inp = e.target.querySelector("input"); const text = inp.value.trim();
     if (!text) return;
-    p.comments.push({ id: uid(), by: me, text: text.slice(0, 500), at: Date.now() }); save(); render();
+    inp.disabled = true;
+    const { data, error } = await sb.from("comments").insert({ pick_id: p.id, text: text.slice(0, 500) }).select("id, created_at").single();
+    inp.disabled = false;
+    if (error) return fail(error, "post that comment");
+    p.comments.push({ id: data.id, by: me, text: text.slice(0, 500), at: Date.parse(data.created_at) }); render();
     requestAnimationFrame(() => $(inputId)?.focus());
   } }, h("label", { class: "sr", for: inputId }, "Add a comment"), h("input", { id: inputId, type: "text", placeholder: "Add a comment…", maxlength: "500" }), h("button", { class: "btn", type: "submit" }, "Post"));
   return h("div", { class: "comments" }, ...list, form);
@@ -574,9 +582,9 @@ function renderGrid() {
   $("resultCount").textContent = list.length + (list.length === 1 ? " pick" : " picks") + (activeFilterCount() ? " match your filters" : "");
   if (!list.length) {
     $("grid").replaceChildren(h("div", { class: "empty", style: "grid-column: 1 / -1" },
-      h("h2", null, state.posts.length ? "Nothing matches those filters" : "No picks yet"),
-      h("p", null, state.posts.length ? "Try removing a filter or two." : "Add the first thing you'd recommend to your friends."),
-      state.posts.length ? h("button", { class: "btn", type: "button", onclick: clearAll }, "Clear all filters") : h("button", { class: "btn primary", type: "button", onclick: () => openEditor(null) }, "+ Add a pick")));
+      h("h2", null, !state.loaded ? "Loading picks…" : state.posts.length ? "Nothing matches those filters" : "No picks yet"),
+      state.loaded ? h("p", null, state.posts.length ? "Try removing a filter or two." : "Add the first thing you'd recommend to your friends.") : null,
+      !state.loaded ? null : state.posts.length ? h("button", { class: "btn", type: "button", onclick: clearAll }, "Clear all filters") : h("button", { class: "btn primary", type: "button", onclick: () => openEditor(null) }, "+ Add a pick")));
     return;
   }
   $("grid").replaceChildren(...list.map(cardEl));
@@ -651,73 +659,35 @@ function openEditor(post) {
   $("editor").showModal();
   $(post ? "fWhy" : "fUrl").focus();
 }
-function closeEditor() { aiCtl?.abort(); $("editor").close(); }
+function closeEditor() { aiCtl = null; $("editor").close(); }
 
-/* ---------- AI auto-fill via the viewer's Claude (sample capability) ---------- */
-let sampleFn = null, aiChecked = false;
-(async () => {
-  try { sampleFn = window.claude && typeof window.claude.use === "function" ? await window.claude.use("sample") : null; } catch (e) { sampleFn = null; }
-  aiChecked = true; setAiStatus(null);
-})();
-
+/* ---------- AI auto-fill via the "autofill" server function (supabase/functions/autofill) ---------- */
 function setAiStatus(msg, busy) {
   const btn = $("aiBtn");
-  if (aiChecked && !sampleFn) {
-    btn.hidden = true;
-    $("aiStatus").textContent = msg || "Auto-fill isn't available in this view. Fill in the details by hand.";
-    return;
-  }
   btn.hidden = false;
-  btn.textContent = busy ? "Stop" : "✨ Auto-fill details";
-  btn.dataset.busy = busy ? "1" : "";
-  $("aiStatus").textContent = msg || (aiChecked ? "Paste the link and type the title, then auto-fill. Claude fills in what it knows; you can edit everything." : "Checking whether auto-fill is available…");
-}
-
-const ERR_COPY = {
-  not_granted: "Auto-fill needs your permission to use Claude. You can still fill in details by hand.",
-  sampling_disabled: "Claude isn't available on this account, so fill in details by hand.",
-  rate_limited: "Too many auto-fills just now. Wait a minute and try again.",
-  session_expired: "Your Claude session expired. Sign in again, then retry.",
-  refused: "Claude couldn't help with this one. Fill in the details by hand.",
-  invalid_json: "Claude's answer came back garbled. Try again.",
-  empty_completion: "Claude didn't find anything to fill in. Add more to the title and try again.",
-};
-
-function buildPrompt() {
-  const catLines = CATS.filter(c => c.fields.length).map(c => "- " + c.id + ": " + c.fields.map(f => f.k + (f.type === "num" ? " (number" + (f.unit ? ", " + f.unit : "") + ")" : "")).join(", ")).join("\n");
-  return [
-    "You help fill in details for one recommendation on a small friends' recommendation website.",
-    "",
-    "Title typed by the poster: " + ($("fTitle").value.trim() || "(none)"),
-    "Link: " + ($("fUrl").value.trim() || "(none)"),
-    "Poster's note: " + ($("fWhy").value.trim().slice(0, 400) || "(none)"),
-    "Current category guess: " + $("fCat").value,
-    "",
-    "Category ids and the detail fields each one uses:",
-    catLines,
-    "- other: (no fields)",
-    "",
-    "Rules:",
-    "- You cannot open the link. Use only the URL text, the title and what you reliably know. Video links (YouTube, Vimeo, TikTok) carry no title in the URL: rely on the typed title.",
-    "- Use null for any field you are not confident about. Never invent numbers.",
-    "- genre/topic: 1 to 3 words, separate several with \"/\". language: English name of the language.",
-    "- priceLevel / priceRange: one of Free, $, $$, $$$, $$$$.",
-    "- For articles, give wordCount and readingTime only if you actually know the piece.",
-    "- title: the proper, correctly capitalised title of the item.",
-    "",
-    'Reply with only JSON in this shape: {"category": "<one id>", "title": "<string>", "details": {"<field>": <value or null>}}',
-  ].join("\n");
+  btn.disabled = !!busy;
+  btn.textContent = busy ? "Reading the link…" : "✨ Auto-fill details";
+  $("aiStatus").textContent = msg || "Paste the link, then auto-fill. It reads the link and fills in what it can; you can edit everything.";
 }
 
 async function runAutofill() {
-  if ($("aiBtn").dataset.busy) { aiCtl?.abort(); return; }
-  if (!$("fTitle").value.trim()) { setAiStatus("Add the title too. This demo can't open links, so Claude works from the title (and the link's text)."); $("fTitle").focus(); return; }
-  if (!sampleFn) return;
-  aiCtl = new AbortController();
-  setAiStatus("Thinking… (the first time, Claude may ask you to allow this page)", true);
+  const url = $("fUrl").value.trim();
+  if (!isSafeUrl(url)) { setAiStatus("Paste a link starting with https:// first."); $("fUrl").focus(); return; }
+  if (needSignIn("use auto-fill")) { closeEditor(); return; }
+  const myRun = aiCtl = {};
+  setAiStatus("Reading the link and asking Claude…", true);
   try {
-    const res = await sampleFn.json(buildPrompt(), { modelTier: "quick", signal: aiCtl.signal });
-    if (!res || typeof res !== "object") throw { code: "invalid_json" };
+    const { data: res, error } = await sb.functions.invoke("autofill", {
+      body: { url, title: $("fTitle").value.trim(), why: $("fWhy").value.trim().slice(0, 400), category: $("fCat").value },
+    });
+    if (aiCtl !== myRun) return;
+    if (error) {
+      let msg = "Auto-fill isn't switched on yet, so fill in the details by hand.";
+      try { const body = await error.context?.json?.(); if (body?.error) msg = body.error; } catch (e2) {}
+      if (error.name === "FunctionsFetchError") msg = "Couldn't reach auto-fill. Check your connection and try again.";
+      setAiStatus(msg); return;
+    }
+    if (!res || typeof res !== "object") { setAiStatus("Auto-fill came back empty. Fill in the details by hand."); return; }
     const cat = CAT[res.category] ? res.category : $("fCat").value;
     const kept = readDetFields();
     if (!catTouched) $("fCat").value = cat;
@@ -735,28 +705,30 @@ async function runAutofill() {
     if (typeof res.title === "string" && res.title.trim() && !$("fTitle").value.trim()) $("fTitle").value = res.title.trim().slice(0, 120);
     renderDetFields(merged);
     $("catHint").textContent = "Set by auto-fill. Change it if it's wrong.";
-    setAiStatus(filled ? "Filled " + filled + " detail" + (filled > 1 ? "s" : "") + ". Items marked ✨ came from AI, so double-check them." : "Category set, but Claude wasn't sure about any details. Add them by hand if you like.");
+    setAiStatus(filled ? "Filled " + filled + " detail" + (filled > 1 ? "s" : "") + ". Items marked ✨ came from AI, so double-check them." : "Got the basics, but no details it was sure about. Add them by hand if you like.");
   } catch (e) {
-    if (e && e.code === "cancelled") { setAiStatus("Stopped."); return; }
-    if (e && ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"].includes(e.code)) sampleFn = null;
-    setAiStatus(ERR_COPY[e && e.code] || "Auto-fill failed for now. Try again in a moment.");
-  } finally { aiCtl = null; }
+    if (aiCtl === myRun) setAiStatus("Auto-fill failed. Try again in a moment.");
+  } finally { if (aiCtl === myRun) { aiCtl = null; $("aiBtn").disabled = false; $("aiBtn").textContent = "✨ Auto-fill details"; } }
 }
 
-function savePick(e) {
+async function savePick(e) {
   e.preventDefault();
+  if (needSignIn("post")) { closeEditor(); return; }
   const title = $("fTitle").value.trim(), why = $("fWhy").value.trim(), url = $("fUrl").value.trim();
   if (!title) { $("edErr").textContent = "Add a title so your friends know what this is."; $("fTitle").focus(); return; }
   if (!why) { $("edErr").textContent = "Add a sentence on why you recommend it."; $("fWhy").focus(); return; }
   if (!url) { $("edErr").textContent = "Add a link so friends can find it."; $("fUrl").focus(); return; }
   if (!isSafeUrl(url)) { $("edErr").textContent = "Links need to start with https://"; $("fUrl").focus(); return; }
   const details = readDetFields();
-  const data = { title: title.slice(0, 120), why: why.slice(0, 600), url, category: $("fCat").value, rating: draftRating, details, aiFields: [...aiFields].filter(k => k in details) };
-  if (editing) Object.assign(editing, data);
-  else state.posts.unshift({ id: uid(), by: state.me, createdAt: Date.now(), likes: [], tried: [], comments: [], ...data });
-  save(); closeEditor();
-  if (!editing && filt.cats.size && !filt.cats.has(data.category)) filt.cats.add(data.category);
-  render();
+  const row = { title: title.slice(0, 120), why: why.slice(0, 600), url, category: $("fCat").value, rating: draftRating || null, details, ai_fields: [...aiFields].filter(k => k in details) };
+  $("edSave").disabled = true;
+  const { error } = editing ? await sb.from("picks").update(row).eq("id", editing.id) : await sb.from("picks").insert(row);
+  $("edSave").disabled = false;
+  if (error) { console.error(error); $("edErr").textContent = "Couldn't save: " + error.message; return; }
+  const wasNew = !editing;
+  closeEditor();
+  if (wasNew && filt.cats.size && !filt.cats.has(row.category)) filt.cats.add(row.category);
+  await loadAll();
 }
 
 /* ---------- Wiring ---------- */
@@ -768,9 +740,8 @@ $("fTitle").addEventListener("input", debGuess);
 $("aiBtn").addEventListener("click", runAutofill);
 $("edForm").addEventListener("submit", savePick);
 $("edCancel").addEventListener("click", closeEditor);
-$("editor").addEventListener("close", () => aiCtl?.abort());
-$("addBtn").addEventListener("click", () => openEditor(null));
-$("viewer").addEventListener("change", e => { state.me = e.target.value; pendingDelete = null; save(); render(); });
+$("editor").addEventListener("close", () => { aiCtl = null; });
+$("addBtn").addEventListener("click", () => { if (!needSignIn("add a pick")) openEditor(null); });
 let qTimer; $("q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(() => { filt.q = e.target.value.trim(); render(); }, 150); });
 $("sort").addEventListener("change", e => { filt.sort = e.target.value; renderGrid(); });
 $("clearAll").addEventListener("click", clearAll);
@@ -778,14 +749,19 @@ $("filterToggle").addEventListener("click", () => {
   const f = $("filters"); f.hidden = !f.hidden; $("filterToggle").setAttribute("aria-expanded", String(!f.hidden));
 });
 if (window.matchMedia("(min-width: 900px)").matches) { $("filters").hidden = false; $("filterToggle").setAttribute("aria-expanded", "true"); }
-function renderReset(confirming) {
-  const wrap = $("resetWrap");
-  if (!confirming) { wrap.replaceChildren(h("button", { class: "btn ghost", type: "button", onclick: () => renderReset(true) }, "Reset demo")); return; }
-  wrap.replaceChildren(h("span", { class: "confirm" }, "Erase your changes and restore the examples?",
-    h("button", { class: "btn danger", type: "button", onclick: () => { state = { me: "you", posts: seedPosts(), seedV: 2 }; save(); openComments.clear(); clearAll(); renderReset(false); } }, "Reset"),
-    h("button", { class: "btn ghost", type: "button", onclick: () => renderReset(false) }, "Cancel")));
+/* Sign-in state: the page reloads data whenever someone signs in or out. */
+if (sb) {
+  sb.auth.onAuthStateChange((_event, session) => {
+    const id = session?.user?.id || null;
+    if (id === state.me && state.loaded) return;
+    state.me = id; pendingDelete = null;
+    if (id) notice(null);
+    setTimeout(loadAll, 0);
+  });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && state.loaded) loadAll(); });
+} else {
+  notice("Couldn't load the site's database library. Check your connection and refresh.");
 }
-renderReset(false);
 
 render();
 })();

@@ -6,8 +6,11 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 
 ## Current state
 
-- **Stage 1 (done):** `index.html` is a single self-contained page. Posts live in the browser's `localStorage` (key `friendpicks.stage1.v1`). Pretend friends (Priya, Alex, Sam, Jordan) and a "Viewing as" switcher simulate other people.
-- **Stage 2 (in progress):** host on GitHub Pages, shared database + "Sign in with Google" via Supabase, a server function that reads links (e.g. YouTube title/channel) and calls Claude Haiku for auto-fill. Then remove the pretend friends.
+- **Stage 1 (done):** a demo with browser-only storage and pretend friends. It lives on as a Claude artifact; the repo no longer contains it.
+- **Stage 2 (in progress):** `index.html` is served by GitHub Pages and talks to Supabase (project `jodcqwodzcccqiosxupg`) through supabase-js from jsDelivr.
+  - `supabase/schema.sql`: tables `profiles`, `picks`, `reactions`, `comments` plus row-level security. The first person to sign in becomes the owner (`profiles.is_owner`). The owner runs this file in the Supabase SQL editor; this session cannot run SQL.
+  - Sign-in: Google through Supabase Auth.
+  - `supabase/functions/autofill/index.ts`: an Edge Function that reads a link (YouTube/Vimeo oEmbed, otherwise page meta tags and a word count) and asks Claude Haiku (`claude-haiku-5-5`) for the category and details. It needs the `ANTHROPIC_API_KEY` secret. The owner deploys it from the dashboard editor.
 
 ## Product rules (agreed with the owner)
 
