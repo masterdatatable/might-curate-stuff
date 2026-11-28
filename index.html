@@ -42,6 +42,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--band); border-bottom: 1px solid #000; }
 header.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-block: 12px; }
 .brand { font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; letter-spacing: -0.03em; line-height: 1.1; margin: 0; text-transform: lowercase; display: flex; align-items: center; gap: 8px; }
+.brand-link { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; border-radius: 4px; }
 .brand .idk { font-family: var(--font-label); font-style: italic; font-weight: 700; font-size: 0.62em; letter-spacing: 0; background: #000; color: var(--ink); padding: 3px 7px 4px; border-radius: 3px; }
 .avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #000; }
 .viewer .who { color: var(--ink); font-weight: 600; max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -180,7 +181,7 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
 
 <header class="top">
   <div class="wrap">
-    <h1 class="brand">might curate stuff <span class="idk">idk</span></h1>
+    <h1 class="brand"><a class="brand-link" id="homeLink" href="#" title="Home">might curate stuff <span class="idk">idk</span></a></h1>
     <div class="viewer" id="account"></div>
     <button class="btn primary" id="addBtn" type="button">+ Add a pick</button>
   </div>
@@ -939,6 +940,15 @@ $("addBtn").addEventListener("click", () => { if (!needSignIn("add a pick")) ope
 let qTimer; $("q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(() => { filt.q = e.target.value.trim(); render(); }, 150); });
 $("sort").addEventListener("change", e => { filt.sort = e.target.value; renderGrid(); });
 $("clearAll").addEventListener("click", clearAll);
+$("homeLink").addEventListener("click", e => {
+  e.preventDefault();
+  if ($("editor").open) closeEditor();
+  if (location.hash) history.pushState(null, "", location.pathname + location.search);
+  editingName = false; nameErr = ""; profileTab = "picks"; pendingDelete = null;
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+window.addEventListener("popstate", () => render());
 $("filterToggle").addEventListener("click", () => {
   const f = $("filters"); f.hidden = !f.hidden; $("filterToggle").setAttribute("aria-expanded", String(!f.hidden));
 });
