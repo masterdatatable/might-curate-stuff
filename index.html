@@ -590,6 +590,11 @@ function cleanExt(links, ratings) {
   const hasL = Object.keys(L).length, hasR = Object.keys(R).filter(k => k !== "on").length;
   return hasL || hasR ? { links: hasL ? L : null, ratings: hasR ? R : null } : null;
 }
+function titleHref(p) {
+  const lb = p.details?.links?.letterboxd;
+  if (p.category === "movie" && typeof lb === "string" && EXT_HOSTS.letterboxd.test(lb)) return lb;
+  return isSafeUrl(p.url) ? p.url.trim() : null;
+}
 function extEl(p) {
   const ext = cleanExt(p.details?.links, p.details?.ratings);
   if (!ext) return null;
@@ -600,7 +605,7 @@ function extEl(p) {
   if (r.rottenTomatoes) kids.push(h("span", { class: "rt", title: "Rotten Tomatoes when shared" }, "rotten tomatoes ", h("b", null, r.rottenTomatoes)));
   if (r.metacritic) kids.push(h("span", { class: "rt", title: "Metacritic when shared" }, "metacritic ", h("b", null, r.metacritic)));
   for (const [k, label] of [["wikipedia", "wikipedia"], ["imdb", "imdb"], ["letterboxd", "letterboxd"]])
-    if (l[k]) kids.push(h("a", { href: l[k], target: "_blank", rel: "noopener noreferrer" }, label + " ↗"));
+    if (l[k] && l[k] !== titleHref(p)) kids.push(h("a", { href: l[k], target: "_blank", rel: "noopener noreferrer" }, label + " ↗"));
   if (when && (r.imdb || r.rottenTomatoes || r.metacritic)) kids.push(h("span", { class: "when-note" }, "ratings as of " + when));
   return h("div", { class: "ext" }, ...kids);
 }
@@ -833,7 +838,7 @@ let sharingId = null;
 const postLink = p => SITE_URL + "#p-" + p.id;
 function shareMessage(p) {
   const who = state.profiles[p.by]?.name || "a friend";
-  return [p.title, p.why ? "“" + p.why + "” – " + who : "", isSafeUrl(p.url) ? p.url : "", "", "via might curate stuff: " + postLink(p)].filter((x, i) => x || i === 3).join("\n");
+  return [p.title, p.why ? "“" + p.why + "” – " + who : "", titleHref(p) || "", "", "via might curate stuff: " + postLink(p)].filter((x, i) => x || i === 3).join("\n");
 }
 async function sharePost(p) {
   // Phones: open the built-in share sheet (WhatsApp, Telegram, Messages, Instagram…).
@@ -1115,7 +1120,8 @@ function cardEl(p) {
   const c = CAT[p.category] || CAT.other;
   const me = state.me;
   const canEdit = !!me && p.by === me;
-  const titleNode = isSafeUrl(p.url) ? h("a", { href: p.url.trim(), target: "_blank", rel: "noopener noreferrer" }, p.title) : p.title;
+  const href = titleHref(p);
+  const titleNode = href ? h("a", { href, target: "_blank", rel: "noopener noreferrer" }, p.title) : p.title;
   const dets = c.fields.filter(f => p.details?.[f.k] != null && p.details[f.k] !== "").map(f =>
     h("span", { class: "det" + ((p.aiFields || []).includes(f.k) ? " ai" : ""), title: (p.aiFields || []).includes(f.k) ? "Auto-filled by AI, double-check it" : null },
       h("span", { class: "k" }, f.label + " "), fmtVal(f, p.details[f.k])));
@@ -1142,7 +1148,7 @@ function cardEl(p) {
 
   const card = h("article", { class: "card" },
     h("div", { class: "card-top" },
-      isSafeUrl(p.url) ? h("a", { href: p.url.trim(), target: "_blank", rel: "noopener noreferrer", tabindex: "-1", "aria-hidden": "true" }, thumbEl(p)) : thumbEl(p),
+      href ? h("a", { href, target: "_blank", rel: "noopener noreferrer", tabindex: "-1", "aria-hidden": "true" }, thumbEl(p)) : thumbEl(p),
       h("div", { class: "card-head" },
         h("div", { class: "row" }, h("span", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, h("span", { class: "cat-tag", style: "--c:" + c.c }, c.label), isNewPost(p) ? h("span", { class: "badge new" }, "new") : null, p.hidden ? h("span", { class: "badge hid" }, "hidden") : null), starsEl(p.rating)),
         h("h3", null, titleNode),
@@ -1485,12 +1491,12 @@ function copyTopBtn() {
 
 // "What's new": a plain summary of what people can do here. Update it with every change and bump GUIDE_VERSION
 // (not shown to anyone) so the ✦ appears for people who haven't seen the latest version.
-const GUIDE_VERSION = "12";
+const GUIDE_VERSION = "13";
 const GUIDE = [
   ["share something", [
     "Paste a link to an article, video essay, podcast, book or anything else, and add a line on why it's worth someone's time.",
     "Movies and TV shows don't need a link: type the title, tap auto-fill, and pick the right one if a few share the name.",
-    "Films and shows get Wikipedia, IMDb and Letterboxd links, plus their IMDb and Rotten Tomatoes ratings.",
+    "Film titles open on Letterboxd. Films and shows also get Wikipedia and IMDb links, plus their IMDb and Rotten Tomatoes ratings.",
     "✨ Auto-fill reads the link and fills in the title, picture and details for you.",
     "Add an optional question for people to think about.",
     "You'll get a heads-up if a link has tracking tags, or if someone's already shared it.",

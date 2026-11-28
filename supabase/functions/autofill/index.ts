@@ -236,8 +236,9 @@ Deno.serve(async (req) => {
     const pk = input.pick as Record<string, unknown>;
     chosen = { id: String(pk.id || "").slice(0, 20), label: String(pk.label || "").slice(0, 200), description: String(pk.description || "").slice(0, 300) };
     ext = await entityLinks(chosen.id);
-    chosenUrl = ext.wikipedia || null;
-    if (!input.url && chosenUrl) input.url = chosenUrl;
+    // The post links to Letterboxd (films); details and the poster are read from Wikipedia, which allows it.
+    chosenUrl = ext.letterboxd || ext.wikipedia || null;
+    if (!input.url && ext.wikipedia) input.url = ext.wikipedia;
   }
   const u = input.url ? safeUrl(input.url) : null;
   if (input.url && !u) return json({ error: "The link must be a public https:// address." }, 400);
