@@ -1418,8 +1418,7 @@ function renderTopWeek() {
     topRows(top),
     h("div", { class: "tw-share" },
       h("a", { class: "btn primary", href: "https://wa.me/?text=" + encodeURIComponent(weekTopText()), target: "_blank", rel: "noopener noreferrer" }, "Share to WhatsApp"),
-      copyTopBtn()),
-    h("p", { class: "score-note" }, "♥ = 1 point, ✅ tried = 2, 💬 comment = 2, from other people only."));
+      copyTopBtn()));
 }
 function copyTopBtn() {
   const btn = h("button", { class: "btn", type: "button", onclick: async () => {
