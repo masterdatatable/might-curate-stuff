@@ -273,11 +273,8 @@ a.chip { text-decoration: none; color: inherit; }
 .rel { padding: 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); display: grid; gap: 8px; }
 .rel-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
 .rel-head h2 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em; font-size: 1.2rem; margin: 0; }
-.rel-head .rv { font-family: var(--font-label); font-style: italic; font-weight: 700; font-size: 0.8125rem; background: #000; border-radius: 3px; padding: 1px 7px 2px; }
-.rel-head .rd { color: var(--muted); font-size: 0.8125rem; }
 .rel ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 4px; }
 .rel li::marker { color: var(--accent); }
-.rel.unseen { border-color: var(--accent); }
 .newdot { color: var(--accent); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: color-mix(in oklab, var(--accent) 35%, var(--line)); } }
@@ -1445,65 +1442,39 @@ function copyTopBtn() {
   return btn;
 }
 
-// Release notes. Add a new entry at the TOP of this list with every update (see CLAUDE.md).
-const RELEASES = [
-  { v: "1.8", date: "2026-11-28", title: "say hi", items: [
-    "The person who made this site is now linked at the bottom of every page: @bodisaiteja on Instagram.",
-    "The owner's profile has an Instagram button too.",
-    "Fixed a stray “null” showing at the bottom of some profile pages.",
-  ] },
-  { v: "1.7", date: "2026-11-28", title: "release notes", items: [
-    "This page! Every update to the site is listed here, newest first.",
-    "A ✦ next to “what's new” at the bottom of the page means there's an update you haven't seen yet.",
-  ] },
-  { v: "1.6", date: "2026-11-28", title: "this week's top, for whatsapp", items: [
-    "The home page shows the week's top 3 posts, scored on hearts, tries and comments from other people.",
-    "Share to WhatsApp or copy a ready-made 🥇🥈🥉 message for the group.",
-    "The owner's weekly roundup is now ordered by score.",
-  ] },
-  { v: "1.5", date: "2026-11-28", title: "save, reply, collect", items: [
-    "♥ replaces 👍.",
-    "🔖 Save posts for later. Your saved list is private.",
-    "🔔 Notifications when someone loves, tries or comments on your post, replies to you or @mentions you.",
-    "Reply to comments, edit your own, and @mention people by name.",
-    "Add an optional “something to think about” question when sharing.",
-    "Collections: group posts into themed lists from the ⋯ menu on any post.",
-    "“Got time?” filters (5, 15, 30 min or longer) and 🎲 Surprise me.",
-    "A “new” badge on posts shared since your last visit.",
-    "A heads-up when you paste a link someone has already shared.",
-    "Add the site to your phone's home screen; on Android you can share links straight into it.",
-    "Delete your account from your profile if you ever want to leave.",
-  ] },
-  { v: "1.4", date: "2026-11-28", title: "pictures and sharing", items: [
-    "Every post gets a square picture: the video thumbnail, the article's preview image, or a category icon.",
-    "↗ Share any post to WhatsApp, Telegram, email or anywhere else on your phone.",
-    "Each post has its own page, so shared links open straight to it.",
-    "Links to the site show a proper preview card in WhatsApp.",
-  ] },
-  { v: "1.3", date: "2026-11-28", title: "a home for the group", items: [
-    "A welcome on the home page explaining what the group is about, with a link to join the WhatsApp group.",
-    "New members get a short welcome the first time they sign in.",
-    "A new look: everything in lowercase with a new heading font.",
-    "Tap the site name at the top to get back home.",
-  ] },
-  { v: "1.2", date: "2026-11-28", title: "profiles", items: [
-    "Tap anyone's name to see their profile: what they've shared, tried, loved and commented on.",
-    "Change your display name from your profile.",
-  ] },
-  { v: "1.1", date: "2026-11-28", title: "smarter links", items: [
-    "✨ Auto-fill reads the link you paste and fills in the details: title, channel, length, author, reading time and more.",
-    "A warning when a link has tracking tags, with a one-tap way to remove them.",
-    "A privacy page explaining what the site stores.",
-  ] },
-  { v: "1.0", date: "2026-11-28", title: "launch", items: [
-    "Share posts, video essays, articles and more, with a line on why they're worth someone's time.",
-    "Sign in with Google. Browsing is open to anyone with the link.",
-    "React, comment, and mark things ✅ tried once you've read or watched them.",
-    "Search and filter by category, genre, language, length and more.",
-  ] },
+// "What's new": a plain summary of what people can do here. Update it with every change and bump GUIDE_VERSION
+// (not shown to anyone) so the ✦ appears for people who haven't seen the latest version.
+const GUIDE_VERSION = "9";
+const GUIDE = [
+  ["share something", [
+    "Paste a link to an article, video essay, podcast, book or anything else, and add a line on why it's worth someone's time.",
+    "✨ Auto-fill reads the link and fills in the title, picture and details for you.",
+    "Add an optional question for people to think about.",
+    "You'll get a heads-up if a link has tracking tags, or if someone's already shared it.",
+  ]],
+  ["find something to read", [
+    "Got time? Pick 5, 15, 30 minutes or longer to see what fits.",
+    "🎲 Surprise me opens something you haven't tried yet.",
+    "Posts shared since your last visit are marked new.",
+    "This week's top shows the most loved, tried and discussed posts, ready to share to WhatsApp.",
+    "Search, filter by category, genre, language or length, and browse collections.",
+  ]],
+  ["react and talk", [
+    "♥ love a post, mark it ✅ tried once you've read or watched it, and 💬 comment.",
+    "Reply to comments and @mention people by name.",
+    "🔖 Save posts for later. Only you can see your saved list.",
+    "Add posts to collections, like “long reads for the weekend”.",
+    "↗ Share any post to WhatsApp or anywhere else.",
+  ]],
+  ["you", [
+    "Your profile shows what you've shared, tried, loved and commented on. You can change your name there.",
+    "🔔 tells you when someone loves, tries or comments on your post, or mentions you.",
+    "Add the site to your phone's home screen to use it like an app.",
+    "You can delete your account from your profile at any time.",
+  ]],
 ];
 function updatesSeen() { return lsGet("mcs.updatesSeen") || ""; }
-function hasUnseenUpdate() { return updatesSeen() !== RELEASES[0].v; }
+function hasUnseenUpdate() { return updatesSeen() !== GUIDE_VERSION; }
 function renderUpdatesLink() {
   const a = $("updatesLink");
   a.replaceChildren(...["What's new", hasUnseenUpdate() ? h("span", { class: "newdot", "aria-label": "new update" }, " ✦") : null].filter(Boolean));
@@ -1511,15 +1482,11 @@ function renderUpdatesLink() {
 function renderUpdates() {
   const box = $("pageView");
   const back = h("a", { class: "back", href: "#" }, "← All posts");
-  const seen = updatesSeen();
-  const seenIdx = RELEASES.findIndex(r => r.v === seen);
-  const fmt = d => new Date(d + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
-  box.replaceChildren(back, h("h1", { class: "pname" }, "what's new"),
-    h("p", { class: "psub", style: "margin:0" }, "Every update to the site, newest first."),
-    ...RELEASES.map((r, i) => h("section", { class: "rel" + (seen && (seenIdx === -1 || i < seenIdx) ? " unseen" : "") },
-      h("div", { class: "rel-head" }, h("span", { class: "rv" }, "v" + r.v), h("h2", null, r.title), h("span", { class: "rd" }, fmt(r.date))),
-      h("ul", null, ...r.items.map(t => h("li", null, t))))));
-  lsSet("mcs.updatesSeen", RELEASES[0].v);
+  box.replaceChildren(back, h("h1", { class: "pname" }, "what you can do here"),
+    ...GUIDE.map(([title, items]) => h("section", { class: "rel" },
+      h("div", { class: "rel-head" }, h("h2", null, title)),
+      h("ul", null, ...items.map(t => h("li", null, t))))));
+  lsSet("mcs.updatesSeen", GUIDE_VERSION);
   renderUpdatesLink();
 }
 
