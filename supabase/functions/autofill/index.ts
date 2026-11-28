@@ -2,8 +2,9 @@
 // 1. Reads the link: YouTube/Vimeo via their free oEmbed lookups, other pages via their <title>/meta tags
 //    (and, for articles, a word count).
 // 2. Asks Claude Haiku to pick the category and fill in the details.
-// Only signed-in people can call it (Supabase checks their login), so strangers can't spend your AI budget.
+// Only signed-in people can call it (the function checks their login itself), so strangers can't spend your AI budget.
 // Needs one secret: ANTHROPIC_API_KEY (Dashboard -> Edge Functions -> Secrets).
+// Deploy with "Verify JWT" turned OFF: this project uses Supabase's newer signing keys, so the login check happens in this code instead.
 
 import Anthropic from "npm:@anthropic-ai/sdk";
 
@@ -121,6 +122,15 @@ async function readLink(u: URL) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
+
+  // Only signed-in people may use auto-fill (protects your AI budget).
+  // We ask Supabase Auth who the caller is, which works with every kind of Supabase key.
+  const auth = req.headers.get("Authorization") || "";
+  const apikey = req.headers.get("apikey") || "";
+  const who = auth.startsWith("Bearer ") && apikey
+    ? await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, { headers: { Authorization: auth, apikey } }).catch(() => null)
+    : null;
+  if (!who || !who.ok) return json({ error: "Sign in to use auto-fill." }, 401);
 
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return json({ error: "Send JSON" }, 400); }
