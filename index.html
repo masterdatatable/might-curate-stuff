@@ -15,6 +15,13 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#363D27">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="curate stuff">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,6 +219,40 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
 .meta a.when { color: inherit; text-decoration: none; }
 .meta a.when:hover { text-decoration: underline; text-underline-offset: 3px; }
 .single { margin-top: 18px; display: grid; gap: 14px; max-width: 640px; }
+.quick, .colstrip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; }
+.quick .lbl, .colstrip .lbl, .more-panel .lbl { font-size: 0.8125rem; color: var(--muted); margin-right: 4px; }
+a.chip { text-decoration: none; color: inherit; }
+.react .heart { color: #FF6B81; }
+.react[aria-pressed="true"].love { background: color-mix(in oklab, #FF6B81 16%, transparent); border-color: #FF6B81; }
+.badge { font-family: var(--font-label); font-style: italic; font-weight: 700; font-size: 0.75rem; border-radius: 3px; padding: 1px 6px 2px; }
+.badge.new { background: var(--accent); color: var(--accent-ink); }
+.badge.hid { background: var(--danger); color: #000; }
+.think { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--sunk); font-family: var(--font-label); font-style: italic; font-size: 1rem; overflow-wrap: anywhere; }
+.think .think-lbl { display: block; font-family: var(--font-body); font-style: normal; font-size: 0.75rem; color: var(--muted); margin-bottom: 2px; }
+.more-panel { display: grid; gap: 10px; padding: 10px; border-radius: 10px; background: var(--sunk); }
+.more-panel .row2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.more-panel form { display: flex; gap: 6px; flex-wrap: wrap; }
+.more-panel input { flex: 1 1 160px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
+.comment { flex-wrap: wrap; }
+.comment.reply { margin-left: 22px; border-left: 2px solid var(--line); }
+.comment .cacts { display: flex; gap: 0; flex: none; margin-left: auto; }
+.comment .cacts .btn { padding: 2px 6px; font-size: 0.75rem; }
+.comment .edited { color: var(--muted); font-size: 0.75rem; }
+.replying { font-size: 0.8125rem; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.bell { position: relative; text-decoration: none; font-size: 1.05rem; padding: 4px 6px; border-radius: 999px; }
+.bell .bn { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; border-radius: 999px; background: #FF6B81; color: #000; font-size: 0.6875rem; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
+.nlist { display: grid; gap: 8px; }
+.nitem { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.nitem.unread { border-color: var(--accent); }
+.nitem .t { color: var(--muted); font-size: 0.8125rem; }
+.osec { padding: 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); display: grid; gap: 10px; }
+.osec h2 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em; margin: 0; font-size: 1.25rem; }
+.osec p { margin: 0; color: var(--muted); font-size: 0.875rem; }
+.mrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--line); }
+.mrow .mname { min-width: 0; overflow-wrap: anywhere; }
+.roundup { width: 100%; min-height: 200px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; color: var(--ink); font: 0.875rem/1.5 var(--font-body); }
+.danger-zone { padding: 14px; border: 1px solid color-mix(in oklab, var(--danger) 50%, var(--line)); border-radius: var(--r); display: grid; gap: 8px; }
+.danger-zone p { margin: 0; color: var(--muted); font-size: 0.875rem; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: color-mix(in oklab, var(--accent) 35%, var(--line)); } }
 </style>
@@ -248,7 +289,7 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
     <select id="sort">
       <option value="newest">Newest</option>
       <option value="oldest">Oldest</option>
-      <option value="liked">Most liked</option>
+      <option value="liked">Most loved</option>
       <option value="tried">Most tried</option>
       <option value="rated">Highest rated</option>
       <option value="comments">Most comments</option>
@@ -258,6 +299,8 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
     <button class="btn" id="filterToggle" type="button" aria-expanded="false" aria-controls="filters">Filters <span class="count-badge" id="fcount" hidden></span></button>
   </div>
 
+  <div class="quick" id="quick"></div>
+  <div class="colstrip" id="colStrip" hidden></div>
   <div class="cats" id="cats" role="group" aria-label="Categories"></div>
   <div class="filters" id="filters" hidden></div>
 
@@ -269,7 +312,9 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
   </div>
   <section class="profile" id="profileView" hidden></section>
   <section class="single" id="postView" hidden></section>
-  <p class="foot"><a href="#" id="aboutLink">About this group</a> · <a href="privacy.html">Privacy</a></p>
+  <section class="profile" id="colView" hidden></section>
+  <section class="profile" id="pageView" hidden></section>
+  <p class="foot"><a href="#" id="aboutLink">About this group</a> · <a href="privacy.html">Privacy</a><span id="ownerLinkWrap" hidden> · <a href="#owner">Owner tools</a></span></p>
 </main>
 
 <dialog id="welcome" aria-labelledby="wTitle">
@@ -301,6 +346,7 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
       <label for="fUrl">Link</label>
       <input id="fUrl" type="url" placeholder="https://… (YouTube, IMDb, Goodreads, Spotify, Google Maps, an article…)" required autocomplete="off">
       <div class="track-warn" id="trackWarn" hidden></div>
+      <div class="track-warn ok" id="dupWarn" hidden></div>
     </div>
     <div class="field">
       <label for="fTitle">Title</label>
@@ -325,6 +371,10 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
     <div class="field">
       <label for="fWhy">Why is it worth someone's time?</label>
       <textarea id="fWhy" placeholder="What made you think? One or two sentences."></textarea>
+    </div>
+    <div class="field">
+      <label for="fQuestion">Something to think about <span class="hint">(optional)</span></label>
+      <textarea id="fQuestion" maxlength="300" placeholder="A question this raises, e.g. would you have done the same?"></textarea>
     </div>
     <div class="det-fields" id="detFields"></div>
     <div class="err" id="edErr" role="alert"></div>
@@ -364,7 +414,8 @@ const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
 const DAY = 86400000;
 
 /* ---------- State, loaded from the shared database ---------- */
-let state = { me: null, isOwner: false, profiles: {}, posts: [], loaded: false };
+let state = { me: null, isOwner: false, isMember: false, profiles: {}, posts: [], loaded: false,
+  v3: false, settings: { require_approval: true }, saves: new Set(), notifications: [], collections: [], collItems: [] };
 
 function notice(msg, kind) {
   const n = $("notice");
@@ -375,9 +426,19 @@ function notice(msg, kind) {
 
 async function loadAll() {
   if (!sb) { notice("Couldn't load the site's database library. Check your connection and refresh."); return; }
+  const me = state.me;
   const [picks, profiles] = await Promise.all([
-    sb.from("picks").select("*, reactions(user_id, kind), comments(id, user_id, text, created_at)").order("created_at", { ascending: false }),
-    sb.from("profiles").select("id, name, avatar_url, is_owner, created_at"),
+    sb.from("picks").select("*, reactions(user_id, kind), comments(*)").order("created_at", { ascending: false }),
+    sb.from("profiles").select("*"),
+  ]);
+  // These need supabase/003_more_features.sql; if it hasn't been run, the features simply stay off.
+  const opt = async q => { const r = await q; return r.error ? null : r.data; };
+  const [settings, cols, items, saves, notes] = await Promise.all([
+    opt(sb.from("site_settings").select("*").eq("id", 1).maybeSingle()),
+    opt(sb.from("collections").select("*").order("created_at", { ascending: false })),
+    opt(sb.from("collection_items").select("*")),
+    me ? opt(sb.from("saves").select("pick_id")) : Promise.resolve([]),
+    me ? opt(sb.from("notifications").select("*").order("created_at", { ascending: false }).limit(60)) : Promise.resolve([]),
   ]);
   if (picks.error || profiles.error) {
     console.error(picks.error || profiles.error);
@@ -385,17 +446,28 @@ async function loadAll() {
     return;
   }
   state.profiles = Object.fromEntries(profiles.data.map(p => [p.id, p]));
-  state.isOwner = !!(state.me && state.profiles[state.me]?.is_owner);
+  state.v3 = cols !== null;
+  state.settings = settings || { require_approval: true };
+  state.collections = cols || [];
+  state.collItems = items || [];
+  state.saves = new Set((saves || []).map(x => x.pick_id));
+  state.notifications = notes || [];
+  const mine = me ? state.profiles[me] : null;
+  state.isOwner = !!mine?.is_owner;
+  state.isMember = !!mine && (!state.v3 || !!mine.approved || !!mine.is_owner || !state.settings.require_approval);
   state.posts = picks.data.map(r => ({
     id: r.id, by: r.user_id, createdAt: Date.parse(r.created_at), category: r.category, title: r.title, url: r.url,
-    rating: r.rating || 0, why: r.why, details: r.details || {}, aiFields: r.ai_fields || [],
+    rating: r.rating || 0, why: r.why, details: r.details || {}, aiFields: r.ai_fields || [], question: r.question || "", hidden: !!r.hidden,
     likes: (r.reactions || []).filter(x => x.kind === "like").map(x => x.user_id),
     tried: (r.reactions || []).filter(x => x.kind === "tried").map(x => x.user_id),
-    comments: (r.comments || []).map(c => ({ id: c.id, by: c.user_id, text: c.text, at: Date.parse(c.created_at) })).sort((a, b) => a.at - b.at),
+    comments: (r.comments || []).map(c => ({ id: c.id, by: c.user_id, text: c.text, at: Date.parse(c.created_at), parentId: c.parent_id || null, edited: !!c.edited_at })).sort((a, b) => a.at - b.at),
   }));
   state.loaded = true;
+  markSeen();
+  if (me && !state.isMember) notice("You're signed in! The owner just needs to approve you before you can share, react or comment. Browse away meanwhile; you'll get a 🔔 once you're in.");
   render();
   maybeWelcome();
+  takePendingShare();
 }
 
 async function signIn() {
@@ -412,7 +484,7 @@ function needSignIn(what) {
 }
 function fail(error, what) { console.error(error); notice("Couldn't " + what + ". " + (error?.message || "Try again.")); }
 
-const filt = { q: "", cats: new Set(), poster: "", minRating: 0, hasLink: false, notTriedByMe: false, triedByFriends: false,
+const filt = { q: "", cats: new Set(), poster: "", minRating: 0, hasLink: false, notTriedByMe: false, triedByFriends: false, time: null, onlyNew: false, onlySaved: false,
   genres: new Set(), languages: new Set(), lengths: new Set(), cities: new Set(), prices: new Set(), platforms: new Set(), sort: "newest" };
 const openComments = new Set();
 let pendingDelete = null;
@@ -579,6 +651,7 @@ function updateTrackWarn() {
       box.replaceChildren(h("span", { class: "msg" }, "Tracking removed. This is the clean link now."));
       updateGuess();
       renderThumbEdit();
+      checkDuplicate();
     } }, "Remove tracking"));
   box.hidden = false;
 }
@@ -616,6 +689,9 @@ function postMatchesBase(p) {
   if (filt.hasLink && !isSafeUrl(p.url)) return false;
   if (filt.notTriedByMe && p.tried.includes(me)) return false;
   if (filt.triedByFriends && !p.tried.some(u => u !== me)) return false;
+  if (!fitsTime(p)) return false;
+  if (filt.onlyNew && !isNewPost(p)) return false;
+  if (filt.onlySaved && !state.saves.has(p.id)) return false;
   if (filt.q) {
     const hay = [p.title, p.why, personName(p.by), CAT[p.category]?.label, ...Object.entries(p.details || {}).filter(([k]) => k !== "thumb").map(([, v]) => v), ...p.comments.map(c => c.text)].join(" ").toLowerCase();
     if (!filt.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w))) return false;
@@ -649,7 +725,7 @@ function visiblePosts() {
 }
 function activeFilterCount() {
   return filt.cats.size + (filt.poster ? 1 : 0) + (filt.minRating ? 1 : 0) + (filt.hasLink ? 1 : 0) + (filt.notTriedByMe ? 1 : 0) + (filt.triedByFriends ? 1 : 0)
-    + filt.genres.size + filt.languages.size + filt.lengths.size + filt.cities.size + filt.prices.size + filt.platforms.size + (filt.q ? 1 : 0);
+    + filt.genres.size + filt.languages.size + filt.lengths.size + filt.cities.size + filt.prices.size + filt.platforms.size + (filt.q ? 1 : 0) + quickCount();
 }
 
 /* ---------- Rendering ---------- */
@@ -657,16 +733,29 @@ function routePost() {
   const m = location.hash.match(/^#p-([0-9a-f-]{36})$/i);
   return m ? m[1].toLowerCase() : null;
 }
+function routeCollection() {
+  const m = location.hash.match(/^#c-([0-9a-f-]{36})$/i);
+  return m ? m[1].toLowerCase() : null;
+}
 function render() {
   renderViewer();
-  const pid = routeProfile(), postId = routePost();
-  $("homeView").hidden = !!(pid || postId);
+  const pid = routeProfile(), postId = routePost(), colId = routeCollection();
+  const page = location.hash === "#activity" ? "activity" : location.hash === "#owner" ? "owner" : null;
+  const other = !!(pid || postId || colId || page);
+  $("homeView").hidden = other;
   $("profileView").hidden = !pid;
   $("postView").hidden = !postId;
+  $("colView").hidden = !colId;
+  $("pageView").hidden = !page;
   $("addBtn").hidden = !!pid && pid !== state.me;
+  $("ownerLinkWrap").hidden = !state.isOwner;
   if (postId) { renderPostView(postId); return; }
   if (pid) { renderProfile(pid); return; }
+  if (colId) { renderCollection(colId); return; }
+  if (page === "activity") { renderActivity(); return; }
+  if (page === "owner") { renderOwner(); return; }
   renderHero();
+  renderQuick();
   renderCats(); renderFilters(); renderGrid();
 }
 
@@ -729,7 +818,7 @@ function renderHero() {
   } }, "Copy group link");
   $("heroActions").replaceChildren(
     state.me
-      ? h("button", { class: "btn primary", type: "button", onclick: () => openEditor(null) }, "+ Share something")
+      ? h("button", { class: "btn primary", type: "button", onclick: () => { if (!needMember("share something")) openEditor(null); } }, "+ Share something")
       : h("button", { class: "btn primary", type: "button", onclick: signIn }, "Sign in with Google to share"),
     h("a", { class: "btn", href: WHATSAPP_URL, target: "_blank", rel: "noopener noreferrer" }, "Join the WhatsApp group ↗"),
     copyBtn);
@@ -783,6 +872,8 @@ function renderProfile(id) {
   const picks = state.posts.filter(p => p.by === id);
   const tried = state.posts.filter(p => p.tried.includes(id));
   const liked = state.posts.filter(p => p.likes.includes(id));
+  const savedPosts = isMe ? state.posts.filter(p => state.saves.has(p.id)) : [];
+  const theirCols = state.collections.filter(c => c.owner_id === id);
   const comments = state.posts.flatMap(p => p.comments.filter(c => c.by === id).map(c => ({ ...c, post: p }))).sort((a, b) => b.at - a.at);
   const likesReceived = picks.reduce((n, p) => n + p.likes.filter(u => u !== id).length, 0);
 
@@ -820,16 +911,24 @@ function renderProfile(id) {
     h("div", { class: "pinfo" },
       nameBlock,
       h("div", { class: "psub" }, (isMe ? "This is you" : "Member") + (joined ? " · joined " + joined : "")),
-      h("div", { class: "stats" }, stat(picks.length, picks.length === 1 ? "post" : "posts"), stat(likesReceived, "likes received"), stat(tried.length, "tried"), stat(comments.length, comments.length === 1 ? "comment" : "comments"))),
+      h("div", { class: "stats" }, stat(picks.length, picks.length === 1 ? "post" : "posts"), stat(likesReceived, "hearts received"), stat(tried.length, "tried"), stat(comments.length, comments.length === 1 ? "comment" : "comments"))),
     isMe && !editingName ? h("button", { class: "btn", type: "button", onclick: () => { editingName = true; render(); requestAnimationFrame(() => { const i = $("pName"); i?.focus(); i?.select(); }); } }, "Edit name") : null);
 
-  const TABS = [["picks", "Posts", picks.length], ["tried", "Tried", tried.length], ["liked", "Liked", liked.length], ["comments", "Comments", comments.length]];
+  const TABS = [["picks", "Posts", picks.length], ["tried", "Tried", tried.length], ["liked", "Loved", liked.length], ["comments", "Comments", comments.length]];
+  if (state.v3) TABS.push(["collections", "Collections", theirCols.length]);
+  if (isMe && state.v3) TABS.push(["saved", "Saved 🔒", savedPosts.length]);
   const tabs = h("div", { class: "tabs", role: "group", "aria-label": "Activity" }, ...TABS.map(([key, label, n]) =>
     h("button", { class: "chip", type: "button", "aria-pressed": String(profileTab === key), onclick: () => { profileTab = key; render(); } }, label, h("span", { class: "n" }, n))));
 
   const who = isMe ? "You haven't" : (prof.name || "They") + " hasn't";
   let body;
-  if (profileTab === "comments") {
+  if (profileTab === "collections") {
+    body = theirCols.length
+      ? h("div", { class: "clist" }, ...theirCols.map(c => h("a", { class: "nitem", href: "#c-" + c.id }, h("b", null, c.name), h("span", { class: "t" }, collectionPosts(c.id).length + " posts" + (c.description ? " · " + c.description : "")))))
+      : h("div", { class: "empty" }, h("p", null, (isMe ? "You haven't" : (prof.name || "They") + " hasn't") + " made any collections yet." + (isMe ? " Use ⋯ on any post to start one." : "")));
+  } else if (profileTab === "saved") {
+    body = savedPosts.length ? h("section", { class: "grid" }, ...savedPosts.map(cardEl)) : h("div", { class: "empty" }, h("p", null, "Nothing saved yet. Tap 🔖 Save on a post to keep it for later. Only you can see this list."));
+  } else if (profileTab === "comments") {
     body = comments.length
       ? h("div", { class: "clist" }, ...comments.map(c => h("div", { class: "citem" },
           h("p", null, c.text),
@@ -837,20 +936,39 @@ function renderProfile(id) {
       : h("div", { class: "empty" }, h("p", null, who + " commented on anything yet."));
   } else {
     const list = { picks, tried, liked }[profileTab];
-    const emptyMsg = { picks: who + " shared anything yet.", tried: who + " marked anything as tried yet.", liked: who + " liked any posts yet." }[profileTab];
+    const emptyMsg = { picks: who + " shared anything yet.", tried: who + " marked anything as tried yet.", liked: who + " loved any posts yet." }[profileTab];
     body = list.length ? h("section", { class: "grid" }, ...list.map(cardEl)) : h("div", { class: "empty" }, h("p", null, emptyMsg),
       isMe && profileTab === "picks" ? h("button", { class: "btn primary", type: "button", onclick: () => openEditor(null) }, "+ Share something") : null);
   }
-  box.replaceChildren(back, head, tabs, body);
+  let danger = null;
+  if (isMe && state.v3) {
+    danger = state.isOwner
+      ? h("div", { class: "danger-zone" }, h("p", null, "You're the owner, so your account can't be deleted from the site."))
+      : confirmDeleteAccount
+        ? h("div", { class: "danger-zone" }, h("p", null, "This permanently deletes your profile and everything you've shared, loved, saved or commented. It can't be undone."),
+            h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
+              h("button", { class: "btn danger", type: "button", onclick: async () => {
+                const { error } = await sb.rpc("delete_my_account");
+                if (error) return fail(error, "delete your account");
+                confirmDeleteAccount = false; location.hash = ""; await sb.auth.signOut();
+                notice("Your account and everything you shared has been deleted.");
+              } }, "Delete everything"),
+              h("button", { class: "btn ghost", type: "button", onclick: () => { confirmDeleteAccount = false; render(); } }, "Cancel")))
+        : h("div", { class: "danger-zone" }, h("p", null, "Leaving? You can delete your account and everything you've shared."),
+            h("div", null, h("button", { class: "btn ghost danger", type: "button", onclick: () => { confirmDeleteAccount = true; render(); } }, "Delete my account")));
+  }
+  box.replaceChildren(back, head, tabs, body, danger);
 }
-window.addEventListener("hashchange", () => { sharingId = null; editingName = false; nameErr = ""; profileTab = "picks"; pendingDelete = null; render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { sharingId = null; moreId = null; replyTo = null; editingCommentId = null; colEditing = false; confirmDeleteAccount = false; editingName = false; nameErr = ""; profileTab = "picks"; pendingDelete = null; render(); window.scrollTo(0, 0); });
 
 function renderViewer() {
   const box = $("account");
   if (!state.me) { box.replaceChildren(h("button", { class: "btn", type: "button", onclick: signIn }, "Sign in with Google")); return; }
   const me = state.profiles[state.me] || {};
   const pic = me.avatar_url && isSafeUrl(me.avatar_url) ? h("img", { class: "avatar", src: me.avatar_url, alt: "", referrerpolicy: "no-referrer", onerror: e => e.target.remove() }) : null;
-  box.replaceChildren(h("a", { class: "me-link", href: "#u-" + state.me, title: "Your profile" }, pic, h("span", { class: "who" }, (me.name || "You") + (state.isOwner ? " · owner" : ""))), h("button", { class: "btn ghost", type: "button", onclick: signOut }, "Sign out"));
+  const unread = state.notifications.filter(n => !n.read_at).length;
+  const bell = state.v3 ? h("a", { class: "bell", href: "#activity", title: "Notifications", "aria-label": unread ? unread + " new notifications" : "Notifications" }, "🔔", unread ? h("span", { class: "bn" }, unread > 9 ? "9+" : String(unread)) : null) : null;
+  box.replaceChildren(bell, h("a", { class: "me-link", href: "#u-" + state.me, title: "Your profile" }, pic, h("span", { class: "who" }, (me.name || "You") + (state.isOwner ? " · owner" : ""))), h("button", { class: "btn ghost", type: "button", onclick: signOut }, "Sign out"));
 }
 
 function renderCats() {
@@ -913,7 +1031,7 @@ function renderFilters() {
   if (fv.platforms.length) kids.push(group("Platform", ...fv.platforms.map(([v, n]) => chipToggle(filt.platforms, v, v, n))));
   $("filters").replaceChildren(...kids);
 
-  const n = activeFilterCount() - filt.cats.size - (filt.q ? 1 : 0);
+  const n = activeFilterCount() - filt.cats.size - (filt.q ? 1 : 0) - quickCount();
   $("fcount").hidden = !n; $("fcount").textContent = n;
   $("clearAll").hidden = !activeFilterCount();
 }
@@ -927,14 +1045,13 @@ function cardEl(p) {
   const c = CAT[p.category] || CAT.other;
   const me = state.me;
   const canEdit = !!me && p.by === me;
-  const canDelete = !!me && (canEdit || state.isOwner);
   const titleNode = isSafeUrl(p.url) ? h("a", { href: p.url.trim(), target: "_blank", rel: "noopener noreferrer" }, p.title) : p.title;
   const dets = c.fields.filter(f => p.details?.[f.k] != null && p.details[f.k] !== "").map(f =>
     h("span", { class: "det" + ((p.aiFields || []).includes(f.k) ? " ai" : ""), title: (p.aiFields || []).includes(f.k) ? "Auto-filled by AI, double-check it" : null },
       h("span", { class: "k" }, f.label + " "), fmtVal(f, p.details[f.k])));
   const liked = p.likes.includes(me), tried = p.tried.includes(me), open = openComments.has(p.id);
   const toggle = async (arr, kind) => {
-    if (needSignIn("react")) return;
+    if (needMember("react")) return;
     const i = arr.indexOf(me), had = i >= 0;
     had ? arr.splice(i, 1) : arr.push(me); render();
     const { error } = had
@@ -948,62 +1065,105 @@ function cardEl(p) {
     manage = [h("span", { class: "confirm" }, "Delete this post?",
       h("button", { class: "btn danger", type: "button", onclick: async () => { const { error } = await sb.from("picks").delete().eq("id", p.id); pendingDelete = null; if (error) return fail(error, "delete that post"); state.posts = state.posts.filter(x => x.id !== p.id); render(); } }, "Delete"),
       h("button", { class: "btn ghost", type: "button", onclick: () => { pendingDelete = null; render(); } }, "Keep"))];
-  } else {
-    if (canEdit) manage.push(h("button", { class: "btn ghost", type: "button", onclick: () => openEditor(p) }, "Edit"));
-    if (canDelete) manage.push(h("button", { class: "btn ghost danger", type: "button", onclick: () => { pendingDelete = p.id; render(); } }, "Delete"));
+  } else if (me) {
+    manage.push(h("button", { class: "react", type: "button", "aria-expanded": String(moreId === p.id), "aria-label": "More options", onclick: () => { moreId = moreId === p.id ? null : p.id; sharingId = null; render(); } }, "⋯"));
   }
+  const saved = state.saves.has(p.id);
 
   const card = h("article", { class: "card" },
     h("div", { class: "card-top" },
       isSafeUrl(p.url) ? h("a", { href: p.url.trim(), target: "_blank", rel: "noopener noreferrer", tabindex: "-1", "aria-hidden": "true" }, thumbEl(p)) : thumbEl(p),
       h("div", { class: "card-head" },
-        h("div", { class: "row" }, h("span", { class: "cat-tag", style: "--c:" + c.c }, c.label), starsEl(p.rating)),
+        h("div", { class: "row" }, h("span", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, h("span", { class: "cat-tag", style: "--c:" + c.c }, c.label), isNewPost(p) ? h("span", { class: "badge new" }, "new") : null, p.hidden ? h("span", { class: "badge hid" }, "hidden") : null), starsEl(p.rating)),
         h("h3", null, titleNode),
         h("div", { class: "meta" }, h("b", null, profileLink(p.by)), " · ", h("a", { class: "when", href: "#p-" + p.id, title: "Open this post" }, ago(p.createdAt))))),
     p.why ? h("p", { class: "why" }, p.why) : null,
+    p.question ? h("p", { class: "think" }, h("span", { class: "think-lbl" }, "something to think about"), p.question) : null,
     dets.length ? h("div", { class: "details" }, dets) : null,
     h("div", { class: "actions" },
-      h("button", { class: "react", type: "button", "aria-pressed": String(liked), onclick: () => toggle(p.likes, "like"), "aria-label": "Like, " + p.likes.length + " likes" }, "👍 " + p.likes.length),
+      h("button", { class: "react love", type: "button", "aria-pressed": String(liked), onclick: () => toggle(p.likes, "like"), "aria-label": "Love, " + p.likes.length + " hearts" }, h("span", { class: "heart" }, liked ? "♥" : "♡"), " " + p.likes.length),
       h("button", { class: "react", type: "button", "aria-pressed": String(tried), onclick: () => toggle(p.tried, "tried"), "aria-label": "I tried it, " + p.tried.length + " people tried" }, "✅ Tried " + p.tried.length),
       h("button", { class: "react", type: "button", "aria-expanded": String(open), onclick: () => { open ? openComments.delete(p.id) : openComments.add(p.id); render(); } }, "💬 " + p.comments.length),
-      h("button", { class: "react", type: "button", "aria-expanded": String(sharingId === p.id), onclick: () => sharePost(p) }, "↗ Share"),
+      h("button", { class: "react", type: "button", "aria-pressed": String(saved), onclick: () => toggleSave(p), title: saved ? "Saved for later" : "Save for later" }, saved ? "🔖 Saved" : "🔖 Save"),
+      h("button", { class: "react", type: "button", "aria-expanded": String(sharingId === p.id), onclick: () => { moreId = null; sharePost(p); } }, "↗ Share"),
       h("span", { class: "spacer" }), ...manage),
   );
   if (p.tried.length) card.querySelector(".meta").append(" · tried by " + p.tried.map(personName).join(", "));
   if (sharingId === p.id) card.append(sharePanel(p));
+  if (moreId === p.id) card.append(morePanel(p));
   if (open) card.append(commentsEl(p));
   return card;
 }
 
 function commentsEl(p) {
   const me = state.me;
-  const list = p.comments.map(cm => h("div", { class: "comment" },
-    h("p", null, h("span", { class: "who" }, profileLink(cm.by), ": "), cm.text),
-    (me && (cm.by === me || state.isOwner)) ? h("button", { class: "btn ghost danger", type: "button", "aria-label": "Delete comment", onclick: async () => { const { error } = await sb.from("comments").delete().eq("id", cm.id); if (error) return fail(error, "delete that comment"); p.comments = p.comments.filter(x => x.id !== cm.id); render(); } }, "Delete") : null));
+  const ids = new Set(p.comments.map(c => c.id));
+  const kids = new Map(), top = [];
+  for (const c of p.comments) {
+    if (c.parentId && ids.has(c.parentId)) { if (!kids.has(c.parentId)) kids.set(c.parentId, []); kids.get(c.parentId).push(c); }
+    else top.push(c);
+  }
+  const startReply = (cm, rootId) => {
+    if (needMember("reply")) return;
+    const name = state.profiles[cm.by]?.name || "";
+    replyTo = { pickId: p.id, parentId: rootId, name: cm.by === me ? "" : name };
+    editingCommentId = null; render();
+    requestAnimationFrame(() => { const i = $("c-" + p.id); if (i) { i.value = replyTo.name ? "@" + replyTo.name + " " : ""; i.focus(); } });
+  };
+  const one = (cm, rootId, isReply) => {
+    if (editingCommentId === cm.id) {
+      const eid = "ce-" + cm.id;
+      return h("form", { class: "cform", onsubmit: async e => {
+        e.preventDefault();
+        const text = $(eid).value.trim().slice(0, 500);
+        if (!text) return;
+        const { error } = await sb.from("comments").update({ text, edited_at: new Date().toISOString() }).eq("id", cm.id);
+        if (error) return fail(error, "edit that comment");
+        cm.text = text; cm.edited = true; editingCommentId = null; render();
+      } }, h("label", { class: "sr", for: eid }, "Edit comment"), h("input", { id: eid, type: "text", maxlength: "500", value: cm.text }),
+        h("button", { class: "btn", type: "submit" }, "Save"), h("button", { class: "btn ghost", type: "button", onclick: () => { editingCommentId = null; render(); } }, "Cancel"));
+    }
+    const acts = [];
+    if (me && state.v3) acts.push(h("button", { class: "btn ghost", type: "button", onclick: () => startReply(cm, rootId) }, "Reply"));
+    if (me && cm.by === me && state.v3) acts.push(h("button", { class: "btn ghost", type: "button", onclick: () => { editingCommentId = cm.id; replyTo = null; render(); requestAnimationFrame(() => $("ce-" + cm.id)?.focus()); } }, "Edit"));
+    if (me && (cm.by === me || state.isOwner)) acts.push(h("button", { class: "btn ghost danger", type: "button", "aria-label": "Delete comment", onclick: async () => { const { error } = await sb.from("comments").delete().eq("id", cm.id); if (error) return fail(error, "delete that comment"); p.comments = p.comments.filter(x => x.id !== cm.id && x.parentId !== cm.id); render(); } }, "Delete"));
+    return h("div", { class: "comment" + (isReply ? " reply" : "") },
+      h("p", null, h("span", { class: "who" }, profileLink(cm.by), ": "), cm.text, cm.edited ? h("span", { class: "edited" }, " (edited)") : null),
+      acts.length ? h("span", { class: "cacts" }, ...acts) : null);
+  };
+  const list = top.flatMap(c => [one(c, c.id, false), ...(kids.get(c.id) || []).map(r => one(r, c.id, true))]);
   const inputId = "c-" + p.id;
+  const replying = replyTo && replyTo.pickId === p.id ? replyTo : null;
   const form = h("form", { class: "cform", onsubmit: async e => {
     e.preventDefault();
-    if (needSignIn("comment")) return;
-    const inp = e.target.querySelector("input"); const text = inp.value.trim();
+    if (needMember("comment")) return;
+    const inp = e.target.querySelector("input"); const text = inp.value.trim().slice(0, 500);
     if (!text) return;
+    const row = { pick_id: p.id, text };
+    if (replying && state.v3) row.parent_id = replying.parentId;
     inp.disabled = true;
-    const { data, error } = await sb.from("comments").insert({ pick_id: p.id, text: text.slice(0, 500) }).select("id, created_at").single();
+    const { data, error } = await sb.from("comments").insert(row).select("id, created_at").single();
     inp.disabled = false;
     if (error) return fail(error, "post that comment");
-    p.comments.push({ id: data.id, by: me, text: text.slice(0, 500), at: Date.parse(data.created_at) }); render();
+    p.comments.push({ id: data.id, by: me, text, at: Date.parse(data.created_at), parentId: row.parent_id || null, edited: false });
+    replyTo = null; render();
     requestAnimationFrame(() => $(inputId)?.focus());
-  } }, h("label", { class: "sr", for: inputId }, "Add a comment"), h("input", { id: inputId, type: "text", placeholder: "Add a comment…", maxlength: "500" }), h("button", { class: "btn", type: "submit" }, "Post"));
-  return h("div", { class: "comments" }, ...list, form);
+  } }, h("label", { class: "sr", for: inputId }, "Add a comment"),
+    h("input", { id: inputId, type: "text", placeholder: replying ? "Write a reply…" : "Add a comment… (type @name to mention someone)", maxlength: "500" }),
+    h("button", { class: "btn", type: "submit" }, replying ? "Reply" : "Post"));
+  return h("div", { class: "comments" }, ...list,
+    replying ? h("div", { class: "replying" }, "Replying" + (replying.name ? " to " + replying.name : ""), h("button", { class: "btn ghost", type: "button", onclick: () => { replyTo = null; render(); } }, "Cancel")) : null,
+    form);
 }
 
 function renderGrid() {
   const list = visiblePosts();
-  $("resultCount").textContent = list.length + (list.length === 1 ? " post" : " posts") + (activeFilterCount() ? " match your filters" : "");
+  $("resultCount").textContent = list.length + (list.length === 1 ? " post" : " posts") + (activeFilterCount() ? (list.length === 1 ? " matches" : " match") + " your filters" : "");
   if (!list.length) {
     $("grid").replaceChildren(h("div", { class: "empty", style: "grid-column: 1 / -1" },
       h("h2", null, !state.loaded ? "Loading posts…" : state.posts.length ? "Nothing matches those filters" : "Nothing shared yet"),
       state.loaded ? h("p", null, state.posts.length ? "Try removing a filter or two." : "Share the first thing that made you think.") : null,
-      !state.loaded ? null : state.posts.length ? h("button", { class: "btn", type: "button", onclick: clearAll }, "Clear all filters") : h("button", { class: "btn primary", type: "button", onclick: () => { if (!needSignIn("share something")) openEditor(null); } }, "+ Share something")));
+      !state.loaded ? null : state.posts.length ? h("button", { class: "btn", type: "button", onclick: clearAll }, "Clear all filters") : h("button", { class: "btn primary", type: "button", onclick: () => { if (!needMember("share something")) openEditor(null); } }, "+ Share something")));
     return;
   }
   $("grid").replaceChildren(...list.map(cardEl));
@@ -1011,9 +1171,303 @@ function renderGrid() {
 
 function clearAll() {
   filt.q = ""; $("q").value = ""; filt.cats.clear(); filt.poster = ""; filt.minRating = 0; filt.hasLink = filt.notTriedByMe = filt.triedByFriends = false;
+  filt.time = null; filt.onlyNew = filt.onlySaved = false;
   ["genres", "languages", "lengths", "cities", "prices", "platforms"].forEach(k => filt[k].clear());
   render();
 }
+
+/* ---------- Members, saves, new posts, time filter, collections, notifications, owner tools ---------- */
+let moreId = null, replyTo = null, editingCommentId = null, colEditing = false, confirmDeleteAccount = false;
+function needMember(what) {
+  if (needSignIn(what)) return true;
+  if (state.isMember) return false;
+  notice("You're signed in! The owner just needs to approve you before you can " + what + ". You'll get a 🔔 once you're in.");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  return true;
+}
+function needUpdate() {
+  if (state.v3) return false;
+  notice("This needs the latest database update (supabase/003_more_features.sql) to be run in Supabase.");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  return true;
+}
+
+// "New since your last visit": remembered per person on this device.
+let lastSeenPrev = 0, lastSeenKey = null;
+function markSeen() {
+  const key = "mcs.lastSeen." + (state.me || "guest");
+  if (key !== lastSeenKey) { lastSeenKey = key; lastSeenPrev = Number(lsGet(key)) || 0; }
+  lsSet(key, String(Date.now()));
+}
+const isNewPost = p => !!lastSeenPrev && p.createdAt > lastSeenPrev && p.by !== state.me;
+
+// "Got time?"
+const TIME_OPTS = [[5, "5 min"], [15, "15 min"], [30, "30 min"], ["long", "Longer"]];
+function fitsTime(p) {
+  if (!filt.time) return true;
+  const L = lengthInfo(p);
+  if (!L) return false;
+  return filt.time === "long" ? L.mins > 30 : L.mins <= filt.time;
+}
+const quickCount = () => (filt.time ? 1 : 0) + (filt.onlyNew ? 1 : 0) + (filt.onlySaved ? 1 : 0);
+function surpriseMe() {
+  const all = visiblePosts();
+  const fresh = all.filter(p => p.by !== state.me && !p.tried.includes(state.me));
+  const list = fresh.length ? fresh : all;
+  if (!list.length) { notice("Nothing fits right now. Try another time or clear the filters."); return; }
+  location.hash = "#p-" + list[Math.floor(Math.random() * list.length)].id;
+}
+function renderQuick() {
+  const newCount = state.posts.filter(isNewPost).length;
+  const kids = [h("span", { class: "lbl" }, "Got time?"),
+    ...TIME_OPTS.map(([v, label]) => h("button", { class: "chip", type: "button", "aria-pressed": String(filt.time === v), onclick: () => { filt.time = filt.time === v ? null : v; render(); } }, label)),
+    h("button", { class: "chip", type: "button", onclick: surpriseMe }, "🎲 Surprise me")];
+  if (newCount || filt.onlyNew) kids.push(h("button", { class: "chip", type: "button", "aria-pressed": String(filt.onlyNew), onclick: () => { filt.onlyNew = !filt.onlyNew; render(); } }, "✦ " + newCount + " new since your last visit"));
+  if (state.me && state.v3) kids.push(h("button", { class: "chip", type: "button", "aria-pressed": String(filt.onlySaved), onclick: () => { filt.onlySaved = !filt.onlySaved; render(); } }, "🔖 Saved", h("span", { class: "n" }, state.saves.size)));
+  $("quick").replaceChildren(...kids);
+  const cols = state.collections.filter(c => collectionPosts(c.id).length);
+  $("colStrip").hidden = !cols.length;
+  $("colStrip").replaceChildren(...(cols.length ? [h("span", { class: "lbl" }, "Collections"), ...cols.map(c => h("a", { class: "chip", href: "#c-" + c.id }, c.name, h("span", { class: "n" }, collectionPosts(c.id).length)))] : []));
+}
+
+// Saved for later (private)
+async function toggleSave(p) {
+  if (needSignIn("save posts for later") || needUpdate()) return;
+  const had = state.saves.has(p.id);
+  had ? state.saves.delete(p.id) : state.saves.add(p.id); render();
+  const { error } = had ? await sb.from("saves").delete().match({ pick_id: p.id, user_id: state.me }) : await sb.from("saves").insert({ pick_id: p.id });
+  if (error) { had ? state.saves.add(p.id) : state.saves.delete(p.id); render(); fail(error, "save that"); }
+}
+
+// Collections
+const myCollections = () => state.collections.filter(c => c.owner_id === state.me);
+const inCollection = (cid, pid) => state.collItems.some(i => i.collection_id === cid && i.pick_id === pid);
+function collectionPosts(cid) {
+  return state.collItems.filter(i => i.collection_id === cid).sort((a, b) => Date.parse(b.added_at) - Date.parse(a.added_at))
+    .map(i => state.posts.find(p => p.id === i.pick_id)).filter(Boolean);
+}
+async function toggleInCollection(c, p) {
+  const had = inCollection(c.id, p.id);
+  const { error } = had ? await sb.from("collection_items").delete().match({ collection_id: c.id, pick_id: p.id }) : await sb.from("collection_items").insert({ collection_id: c.id, pick_id: p.id });
+  if (error) return fail(error, "update that collection");
+  if (had) state.collItems = state.collItems.filter(i => !(i.collection_id === c.id && i.pick_id === p.id));
+  else state.collItems.push({ collection_id: c.id, pick_id: p.id, added_at: new Date().toISOString() });
+  render();
+}
+function morePanel(p) {
+  const me = state.me, rows = [];
+  if (state.isMember && state.v3) {
+    const fid = "nc-" + p.id;
+    rows.push(h("div", { class: "row2" }, h("span", { class: "lbl" }, "Add to a collection"),
+      ...myCollections().map(c => h("button", { class: "chip", type: "button", "aria-pressed": String(inCollection(c.id, p.id)), onclick: () => toggleInCollection(c, p) }, (inCollection(c.id, p.id) ? "✓ " : "+ ") + c.name))));
+    rows.push(h("form", { onsubmit: async e => {
+      e.preventDefault();
+      const name = $(fid).value.replace(/\s+/g, " ").trim().slice(0, 60);
+      if (!name) return;
+      const { data, error } = await sb.from("collections").insert({ name }).select("*").single();
+      if (error) return fail(error, "create that collection");
+      state.collections.unshift(data);
+      await toggleInCollection(data, p);
+    } }, h("label", { class: "sr", for: fid }, "New collection name"), h("input", { id: fid, type: "text", maxlength: "60", placeholder: "New collection, e.g. long reads for the weekend" }), h("button", { class: "btn", type: "submit" }, "Create & add")));
+  }
+  const acts = [];
+  if (me && p.by === me) acts.push(h("button", { class: "btn", type: "button", onclick: () => { moreId = null; openEditor(p); } }, "Edit post"));
+  if (state.isOwner && state.v3) acts.push(h("button", { class: "btn", type: "button", onclick: async () => {
+    const { error } = await sb.from("picks").update({ hidden: !p.hidden }).eq("id", p.id);
+    if (error) return fail(error, p.hidden ? "unhide that post" : "hide that post");
+    moreId = null; await loadAll();
+  } }, p.hidden ? "Unhide" : "Hide from everyone"));
+  if (me && (p.by === me || state.isOwner)) acts.push(h("button", { class: "btn danger", type: "button", onclick: () => { moreId = null; pendingDelete = p.id; render(); } }, "Delete post"));
+  if (acts.length) rows.push(h("div", { class: "row2" }, ...acts));
+  if (!rows.length) rows.push(h("p", { class: "lbl", style: "margin:0" }, state.isMember ? "Nothing else to do here." : "Once the owner approves you, you can add posts to collections here."));
+  return h("div", { class: "more-panel" }, ...rows);
+}
+function renderCollection(id) {
+  const box = $("colView");
+  const back = h("a", { class: "back", href: "#" }, "← All posts");
+  if (!state.loaded) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "Loading…"))); return; }
+  const c = state.collections.find(x => x.id === id);
+  if (!c) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "This collection isn't here"), h("p", null, "It may have been deleted."))); return; }
+  const posts = collectionPosts(id);
+  const mine = c.owner_id === state.me;
+  let head;
+  if (mine && colEditing) {
+    head = h("form", { class: "osec", onsubmit: async e => {
+      e.preventDefault();
+      const name = $("colName").value.replace(/\s+/g, " ").trim().slice(0, 60), description = $("colDesc").value.trim().slice(0, 300) || null;
+      if (!name) return;
+      const { error } = await sb.from("collections").update({ name, description }).eq("id", c.id);
+      if (error) return fail(error, "save that collection");
+      colEditing = false; await loadAll();
+    } },
+      h("div", { class: "field" }, h("label", { for: "colName" }, "Name"), h("input", { id: "colName", type: "text", maxlength: "60", value: c.name })),
+      h("div", { class: "field" }, h("label", { for: "colDesc" }, "Description (optional)"), h("textarea", { id: "colDesc", maxlength: "300" }, c.description || "")),
+      h("div", { class: "row2", style: "display:flex;gap:8px;flex-wrap:wrap" },
+        h("button", { class: "btn primary", type: "submit" }, "Save"),
+        h("button", { class: "btn ghost", type: "button", onclick: () => { colEditing = false; render(); } }, "Cancel"),
+        h("button", { class: "btn ghost danger", type: "button", onclick: async () => { const { error } = await sb.from("collections").delete().eq("id", c.id); if (error) return fail(error, "delete that collection"); location.hash = ""; await loadAll(); } }, "Delete collection")));
+  } else {
+    head = h("div", { class: "phead" }, h("div", { class: "pinfo" },
+      h("span", { class: "hero-tag" }, "collection"),
+      h("h1", { class: "pname" }, c.name),
+      c.description ? h("p", { class: "psub", style: "margin:0" }, c.description) : null,
+      h("div", { class: "psub" }, "by ", profileLink(c.owner_id), " · " + posts.length + (posts.length === 1 ? " post" : " posts"))),
+      mine ? h("button", { class: "btn", type: "button", onclick: () => { colEditing = true; render(); } }, "Edit") : null,
+      !mine && state.isOwner ? h("button", { class: "btn ghost danger", type: "button", onclick: async () => { const { error } = await sb.from("collections").delete().eq("id", c.id); if (error) return fail(error, "delete that collection"); location.hash = ""; await loadAll(); } }, "Delete") : null);
+  }
+  const body = posts.length ? h("section", { class: "grid" }, ...posts.map(cardEl))
+    : h("div", { class: "empty" }, h("p", null, mine ? "Nothing here yet. Use ⋯ on any post to add it." : "Nothing here yet."));
+  box.replaceChildren(back, head, body);
+}
+
+// Notifications (🔔)
+function notifParts(n) {
+  const who = state.profiles[n.actor_id]?.name || "Someone";
+  const post = state.posts.find(p => p.id === n.pick_id);
+  const t = post ? "“" + post.title + "”" : "a post";
+  return {
+    comment: [who + " commented on " + t, "#p-" + n.pick_id],
+    reply: [who + " replied to your comment on " + t, "#p-" + n.pick_id],
+    mention: [who + " mentioned you on " + t, "#p-" + n.pick_id],
+    like: [who + " loved " + t + " ♥", "#p-" + n.pick_id],
+    tried: [who + " tried " + t + " ✅", "#p-" + n.pick_id],
+    join: [who + " joined and is waiting for your approval", "#owner"],
+    approved: ["You're approved! You can now share, react and comment.", "#"],
+  }[n.kind] || [who + " did something", "#"];
+}
+function renderActivity() {
+  const box = $("pageView");
+  const back = h("a", { class: "back", href: "#" }, "← All posts");
+  if (!state.me) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "Sign in to see your notifications"), h("button", { class: "btn primary", type: "button", onclick: signIn }, "Sign in with Google"))); return; }
+  const list = state.notifications;
+  const items = list.map(n => { const [text, href] = notifParts(n); return h("a", { class: "nitem" + (n.read_at ? "" : " unread"), href }, h("span", null, text), h("span", { class: "t" }, ago(Date.parse(n.created_at)))); });
+  box.replaceChildren(back, h("h1", { class: "pname" }, "notifications"),
+    items.length ? h("div", { class: "nlist" }, ...items) : h("div", { class: "empty" }, h("p", null, "Nothing yet. You'll see hearts, comments, replies and mentions here.")));
+  const unread = list.filter(n => !n.read_at);
+  if (unread.length) {
+    const now = new Date().toISOString();
+    sb.from("notifications").update({ read_at: now }).is("read_at", null).eq("user_id", state.me).then(({ error }) => {
+      if (!error) { unread.forEach(n => n.read_at = now); renderViewer(); }
+    });
+  }
+}
+
+// Owner tools
+function roundupText(days = 7) {
+  const since = Date.now() - days * DAY;
+  const posts = state.posts.filter(p => p.createdAt >= since && !p.hidden).sort((a, b) => a.createdAt - b.createdAt);
+  if (!posts.length) return "";
+  const lines = ["this week on might curate stuff ✨ (" + posts.length + " new)", ""];
+  posts.forEach((p, i) => {
+    lines.push((i + 1) + ". " + p.title + " – " + (state.profiles[p.by]?.name || "someone"));
+    if (p.why) lines.push("   “" + p.why.slice(0, 140) + (p.why.length > 140 ? "…" : "") + "”");
+    lines.push("   " + postLink(p), "");
+  });
+  lines.push("see everything: " + SITE_URL);
+  return lines.join("\n");
+}
+function downloadBackup() {
+  const data = { exported_at: new Date().toISOString(), settings: state.settings, profiles: Object.values(state.profiles), posts: state.posts, collections: state.collections, collection_items: state.collItems };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const a = h("a", { href: url, download: "might-curate-stuff-backup-" + new Date().toISOString().slice(0, 10) + ".json" });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function renderOwner() {
+  const box = $("pageView");
+  const back = h("a", { class: "back", href: "#" }, "← All posts");
+  if (!state.loaded) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "Loading…"))); return; }
+  if (!state.isOwner) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "Owner tools are only for the site owner"))); return; }
+  if (!state.v3) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "One database update needed"), h("p", null, "Run supabase/003_more_features.sql in the Supabase SQL editor to switch these tools on."))); return; }
+
+  const people = Object.values(state.profiles).sort((a, b) => (a.approved === b.approved ? Date.parse(b.created_at) - Date.parse(a.created_at) : a.approved ? 1 : -1));
+  const setApproved = async (pr, val) => {
+    const { error } = await sb.from("profiles").update({ approved: val }).eq("id", pr.id);
+    if (error) return fail(error, val ? "approve them" : "remove their access");
+    await loadAll();
+  };
+  const members = h("section", { class: "osec" }, h("h2", null, "members"),
+    h("p", null, people.filter(x => !x.approved && !x.is_owner).length + " waiting · " + people.length + " total"),
+    ...people.map(pr => {
+      const n = state.posts.filter(x => x.by === pr.id).length;
+      const status = pr.is_owner ? "owner" : pr.approved ? "member" : "waiting for approval";
+      return h("div", { class: "mrow" },
+        h("span", { class: "mname" }, h("a", { class: "plink", href: "#u-" + pr.id }, pr.name || "Someone"), h("span", { class: "psub" }, " · " + status + " · joined " + ago(Date.parse(pr.created_at)) + " · " + n + (n === 1 ? " post" : " posts"))),
+        pr.is_owner ? null : pr.approved
+          ? h("button", { class: "btn ghost danger", type: "button", onclick: () => setApproved(pr, false) }, "Remove access")
+          : h("button", { class: "btn primary", type: "button", onclick: () => setApproved(pr, true) }, "Approve"));
+    }));
+
+  const approvalToggle = h("section", { class: "osec" }, h("h2", null, "who can post"),
+    h("p", null, state.settings.require_approval ? "New people can browse straight away, but you approve them before they can post, react or comment." : "Anyone who signs in with Google can post straight away."),
+    h("div", null, h("button", { class: "btn", type: "button", onclick: async () => {
+      const { error } = await sb.from("site_settings").update({ require_approval: !state.settings.require_approval }).eq("id", 1);
+      if (error) return fail(error, "change that setting");
+      await loadAll();
+    } }, state.settings.require_approval ? "Let anyone post without approval" : "Require my approval for new members")));
+
+  const text = roundupText();
+  const copyBtn = h("button", { class: "btn primary", type: "button", onclick: async () => {
+    try { await navigator.clipboard.writeText(text); copyBtn.textContent = "Copied ✓"; } catch (e) { $("roundup").select(); copyBtn.textContent = "Selected, now copy"; }
+  } }, "Copy roundup");
+  const roundup = h("section", { class: "osec" }, h("h2", null, "weekly roundup"),
+    h("p", null, "Everything shared in the last 7 days, ready to paste into the WhatsApp group."),
+    text ? h("textarea", { id: "roundup", class: "roundup", readonly: true }, text) : h("p", null, "Nothing new in the last 7 days."),
+    text ? h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, copyBtn, h("a", { class: "btn", href: "https://wa.me/?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener noreferrer" }, "Open in WhatsApp ↗")) : null);
+
+  const hidden = state.posts.filter(p => p.hidden);
+  const hiddenSec = h("section", { class: "osec" }, h("h2", null, "hidden posts"),
+    hidden.length ? h("p", null, hidden.length + " hidden. Only you and the person who shared each one can see it.") : h("p", null, "None. Use ⋯ on any post to hide it from everyone."),
+    ...hidden.map(p => h("div", { class: "mrow" }, h("a", { class: "plink", href: "#p-" + p.id }, p.title), h("span", { class: "psub" }, "by " + personName(p.by)))));
+
+  const backup = h("section", { class: "osec" }, h("h2", null, "backup"),
+    h("p", null, "Download every post, comment, reaction, profile and collection as a file to keep somewhere safe."),
+    h("div", null, h("button", { class: "btn", type: "button", onclick: downloadBackup }, "Download backup")));
+
+  box.replaceChildren(back, h("h1", { class: "pname" }, "owner tools"), members, approvalToggle, roundup, hiddenSec, backup);
+}
+
+// "Already shared" check in the share form
+function linkKey(raw) {
+  if (!raw) return null;
+  const yt = youtubeId(raw);
+  if (yt) return "yt:" + yt;
+  const c = cleanLink(raw);
+  if (!c) return null;
+  try { const u = new URL(c.url); return u.hostname.replace(/^www\./, "").toLowerCase() + u.pathname.replace(/\/+$/, "") + u.search; } catch (e) { return null; }
+}
+function checkDuplicate() {
+  const box = $("dupWarn");
+  const key = linkKey($("fUrl").value.trim());
+  const dup = key && state.posts.find(p => p.id !== editing?.id && linkKey(p.url) === key);
+  if (!dup) { box.hidden = true; box.replaceChildren(); return; }
+  box.replaceChildren(h("span", { class: "msg" }, "Already shared by " + personName(dup.by) + ", " + ago(dup.createdAt) + ". You can still share it, or join the conversation there."),
+    h("a", { class: "btn", href: "#p-" + dup.id, onclick: () => closeEditor() }, "View it"));
+  box.hidden = false;
+}
+
+// Share straight into the site from other apps (installed app on Android)
+function readShareTarget() {
+  const q = new URLSearchParams(location.search);
+  const url = q.get("share_url") || "", text = q.get("share_text") || "", title = q.get("share_title") || "";
+  if (!url && !text && !title) return;
+  const found = isSafeUrl(url) ? url : ((text + " " + title).match(/https:\/\/\S+/) || [""])[0];
+  try { sessionStorage.setItem("mcs.pendingShare", JSON.stringify({ url: found, title: isSafeUrl(title) ? "" : title })); } catch (e) {}
+  history.replaceState(null, "", location.pathname + location.hash);
+}
+function takePendingShare() {
+  let pending = null;
+  try { pending = JSON.parse(sessionStorage.getItem("mcs.pendingShare") || "null"); } catch (e) {}
+  if (!pending) return;
+  if (!state.me) { notice("Sign in to share that link.", "signin"); return; }
+  try { sessionStorage.removeItem("mcs.pendingShare"); } catch (e) {}
+  if (needMember("share something")) return;
+  openEditor(null);
+  $("fUrl").value = pending.url || "";
+  if (pending.title) $("fTitle").value = pending.title.slice(0, 120);
+  updateTrackWarn(); renderThumbEdit(); updateGuess(); checkDuplicate();
+}
+readShareTarget();
 
 /* ---------- Editor ---------- */
 let editing = null;      // post being edited, or null for new
@@ -1082,8 +1536,11 @@ function openEditor(post) {
   $("fUrl").value = post?.url || "";
   updateTrackWarn();
   renderThumbEdit();
+  checkDuplicate();
   $("fTitle").value = post?.title || "";
   $("fWhy").value = post?.why || "";
+  $("fQuestion").value = post?.question || "";
+  $("fQuestion").closest(".field").hidden = !state.v3;
   $("fCat").value = post?.category || "other";
   $("catHint").textContent = "";
   $("edErr").textContent = "";
@@ -1150,7 +1607,7 @@ async function runAutofill() {
 
 async function savePick(e) {
   e.preventDefault();
-  if (needSignIn("post")) { closeEditor(); return; }
+  if (needMember("share something")) { closeEditor(); return; }
   const title = $("fTitle").value.trim(), why = $("fWhy").value.trim(), url = $("fUrl").value.trim();
   if (!title) { $("edErr").textContent = "Add a title so people know what this is."; $("fTitle").focus(); return; }
   if (!why) { $("edErr").textContent = "Add a line on why it's worth someone's time."; $("fWhy").focus(); return; }
@@ -1159,6 +1616,7 @@ async function savePick(e) {
   const details = readDetFields();
   if (isSafeUrl(draftThumb)) details.thumb = draftThumb;
   const row = { title: title.slice(0, 120), why: why.slice(0, 600), url, category: $("fCat").value, rating: draftRating || null, details, ai_fields: [...aiFields].filter(k => k in details) };
+  if (state.v3) row.question = $("fQuestion").value.trim().slice(0, 300) || null;
   $("edSave").disabled = true;
   const { error } = editing ? await sb.from("picks").update(row).eq("id", editing.id) : await sb.from("picks").insert(row);
   $("edSave").disabled = false;
@@ -1174,13 +1632,13 @@ $("fCat").replaceChildren(...CATS.map(c => h("option", { value: c.id }, c.label)
 $("fCat").addEventListener("change", () => { catTouched = true; const kept = readDetFields(); renderDetFields(kept); $("catHint").textContent = ""; });
 let guessTimer; const debGuess = () => { clearTimeout(guessTimer); guessTimer = setTimeout(updateGuess, 250); };
 $("fUrl").addEventListener("input", debGuess);
-let trackTimer; $("fUrl").addEventListener("input", () => { clearTimeout(trackTimer); trackTimer = setTimeout(() => { updateTrackWarn(); renderThumbEdit(); }, 250); });
+let trackTimer; $("fUrl").addEventListener("input", () => { clearTimeout(trackTimer); trackTimer = setTimeout(() => { updateTrackWarn(); renderThumbEdit(); checkDuplicate(); }, 250); });
 $("fTitle").addEventListener("input", debGuess);
 $("aiBtn").addEventListener("click", runAutofill);
 $("edForm").addEventListener("submit", savePick);
 $("edCancel").addEventListener("click", closeEditor);
 $("editor").addEventListener("close", () => { aiCtl = null; });
-$("addBtn").addEventListener("click", () => { if (!needSignIn("share something")) openEditor(null); });
+$("addBtn").addEventListener("click", () => { if (!needMember("share something")) openEditor(null); });
 let qTimer; $("q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(() => { filt.q = e.target.value.trim(); render(); }, 150); });
 $("sort").addEventListener("change", e => { filt.sort = e.target.value; renderGrid(); });
 $("clearAll").addEventListener("click", clearAll);

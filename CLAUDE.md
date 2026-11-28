@@ -16,22 +16,43 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 
 ## Product rules (agreed with the owner)
 
-- Every pick needs a **link (https only)**, a **title** and a **why** sentence. Rating 1–5 is optional.
-- Categories are a fixed list: Movie, TV Show, Book, Article, Music, Podcast, Video, Place, Food, Product, App / Game, Other. Each has its own detail fields (see `CATS` in `index.html`).
+**Posts**
+- Every post needs a **link (https only)**, a **title** and a **why** sentence. Rating 1–5 and a "something to think about" question (`picks.question`) are optional.
+- Categories are a fixed list (see `CATS` in `index.html`), with Article, Video, Podcast and Book first. Each has its own detail fields.
 - Category is guessed instantly from the link/title, then AI fills details. AI-filled details are marked ✨ and stay editable.
-- When a pasted link has tracking tags (utm_*, fbclid, YouTube/Spotify `si`, Amazon `ref`…) or is a redirect wrapper (google.com/url, l.facebook.com), the form warns and offers "Remove tracking" (`cleanLink` in `index.html`). It warns, never strips silently.
-- Reactions: 👍 like, ✅ "I tried it", 💬 comments.
-- Everyone edits/deletes only their own posts and comments; the owner can delete anything.
-- Profiles: `#u-<user id>` shows a person's page (name, stats, tabs for Picks / Tried / Liked / Comments). Anyone can view; people can change only their own display name (`supabase/002_profile_names.sql`).
-- Home page has an intro ("things that expand how we think") with sign-in, **Join the WhatsApp group** (`WHATSAPP_URL` in `index.html`) and Copy group link. Signed-in members can hide it; the footer's "About this group" brings it back.
-- Every post has a **share** button: on phones it opens the system share sheet (WhatsApp etc.); otherwise a panel with WhatsApp (`wa.me`), Telegram, email, copy link. The message is title, “why” – poster, original link, and the post's own page `#p-<id>`.
-- Every post card has a square thumbnail on the left: `details.thumb` (the page's preview image, returned by auto-fill as `link.image`), else the YouTube thumbnail worked out from the link, else a placeholder with the category's line icon (`CAT_ICONS`) in the category colour. The share form previews it and lets you remove it.
-- `#p-<id>` shows a single post with comments open; the time on each card links there.
-- Link previews: Open Graph tags in `index.html` point to `og.png` (made from `tools/og-image.html`). Hash links share one preview, because the hash never reaches the server.
-- First sign-in (profile younger than 3 days, not yet seen on this device) shows a welcome dialog: the group's three ideas, a display-name box, and "Share something" / "Start reading".
-- Category order puts the group's main formats first: Article, Video, Podcast, Book, then the rest.
-- Browsing should be open to anyone with the link; posting/reacting requires Google sign-in (Stage 2).
+- Pasted links with tracking tags or redirect wrappers get a warning and a "Remove tracking" button (`cleanLink`). Never strip silently.
+- Pasting a link that's already been shared shows "Already shared by … · View it" (`checkDuplicate`); it doesn't block.
+- Square thumbnail on every card: `details.thumb` (auto-fill's `link.image`), else the YouTube thumbnail, else the category's line icon (`CAT_ICONS`).
+
+**Reactions and conversation**
+- ♥ love (stored as reaction kind `like`), ✅ tried, 💬 comments, 🔖 save (private, `saves` table), ↗ share.
+- Comments support one level of replies (`parent_id`), editing your own (`edited_at`), and @mentions by display name.
+- 🔔 notifications (`notifications` table, created only by database triggers): comments, replies, mentions, loves, tried, new member joined (owner), you're approved. `#activity` lists them and marks them read.
+
+**Finding things**
+- "Got time?" chips (5 / 15 / 30 min / longer) filter by length; 🎲 Surprise me opens a random post you haven't tried.
+- "✦ N new since your last visit" (per device, `mcs.lastSeen.<user>` in localStorage) and a "new" badge on cards.
+- Collections (`collections`, `collection_items`): any member makes them from a post's ⋯ menu; `#c-<id>` shows one; listed on home and on profiles.
 - Filters: category, poster, rating, tried/not tried, genre, language, length, city, price, platform; filters appear only when they apply.
+
+**People**
+- Profiles at `#u-<id>`: name, stats, tabs for Posts / Tried / Loved / Comments / Collections, and Saved (only on your own profile). People change only their own name.
+- Member approval (`profiles.approved`, `site_settings.require_approval`, on by default): new sign-ups can browse; the owner approves them before they can post, react or comment. The first person to sign in is the owner.
+- Delete my account (non-owners) on your own profile, via the `delete_my_account()` database function.
+- Everyone edits/deletes only their own posts and comments; the owner can delete anything and hide posts (`picks.hidden`).
+
+**Owner tools** (`#owner`, footer link for the owner): members list with approve / remove access, the approval switch, a weekly roundup (copy or open in WhatsApp), hidden posts, and a JSON backup download.
+
+**Getting the word out**
+- Home intro with sign-in, Join the WhatsApp group (`WHATSAPP_URL`) and Copy group link; members can hide it, and the footer's "About this group" brings it back.
+- First sign-in shows a welcome dialog: the group's three ideas, a display-name box, and "Share something" / "Start reading".
+- Every post has a share button (system share sheet on phones; otherwise WhatsApp / Telegram / email / copy link). Post pages are `#p-<id>`.
+- Link previews: Open Graph tags point to `og.png` (from `tools/og-image.html`).
+- Installable app: `manifest.webmanifest` + `icons/` (from `tools/icon.html`). On Android the installed app appears in the share sheet (`share_target` → `?share_url=…`), which opens the share form.
+
+**Database migrations** (the owner runs each once in the Supabase SQL editor): `schema.sql`, `002_profile_names.sql`, `003_more_features.sql`. The site checks for 003's tables and quietly turns those features off if they're missing.
+
+**Keep-awake**: `.github/workflows/keep-awake.yml` reads one post every two days so Supabase doesn't pause the free project.
 
 ## Design
 
