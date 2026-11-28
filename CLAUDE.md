@@ -48,6 +48,7 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 **Owner tools** (`#owner`, footer link for the owner): members list, a weekly roundup (copy or open in WhatsApp), hidden posts, and a JSON backup download.
 
 **Getting the word out**
+- The owner's Instagram (`INSTAGRAM_URL`, https://www.instagram.com/bodisaiteja/) is linked in the footer ("made by @bodisaiteja on instagram") and as a button on the owner's profile.
 - Home intro with sign-in, Join the WhatsApp group (`WHATSAPP_URL`) and Copy group link; members can hide it, and the footer's "About this group" brings it back.
 - First sign-in shows a welcome dialog: the group's three ideas, a display-name box, and "Share something" / "Start reading".
 - Every post has a share button (system share sheet on phones; otherwise WhatsApp / Telegram / email / copy link). Post pages are `#p-<id>`.

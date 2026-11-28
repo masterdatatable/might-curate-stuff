@@ -179,6 +179,9 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .foot { text-align: center; font-size: 0.8125rem; margin: 0 0 32px; }
 .foot a { color: var(--muted); }
+.foot .madeby { display: inline-block; margin-top: 6px; color: var(--muted); }
+.foot .madeby a { color: var(--accent); text-decoration: none; }
+.foot .madeby a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .plink { color: inherit; text-decoration: none; }
 .plink:hover { text-decoration: underline; text-underline-offset: 3px; }
 a.me-link { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; border-radius: 999px; }
@@ -338,7 +341,7 @@ a.chip { text-decoration: none; color: inherit; }
   <section class="single" id="postView" hidden></section>
   <section class="profile" id="colView" hidden></section>
   <section class="profile" id="pageView" hidden></section>
-  <p class="foot"><a href="#" id="aboutLink">About this group</a> · <a href="#updates" id="updatesLink">What's new</a> · <a href="privacy.html">Privacy</a><span id="ownerLinkWrap" hidden> · <a href="#owner">Owner tools</a></span></p>
+  <p class="foot"><a href="#" id="aboutLink">About this group</a> · <a href="#updates" id="updatesLink">What's new</a> · <a href="privacy.html">Privacy</a><span id="ownerLinkWrap" hidden> · <a href="#owner">Owner tools</a></span><br><span class="madeby">made by <a href="https://www.instagram.com/bodisaiteja/" target="_blank" rel="noopener noreferrer">@bodisaiteja</a> on instagram ↗</span></p>
 </main>
 
 <dialog id="welcome" aria-labelledby="wTitle">
@@ -831,6 +834,7 @@ function renderPostView(id) {
 }
 
 /* ---------- Home intro + first-time welcome ---------- */
+const INSTAGRAM_URL = "https://www.instagram.com/bodisaiteja/";   // the site owner's Instagram
 const WHATSAPP_URL = "https://chat.whatsapp.com/LZ52daBRtiK9Jndo82VilS";
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
@@ -940,6 +944,7 @@ function renderProfile(id) {
       nameBlock,
       h("div", { class: "psub" }, (isMe ? "This is you" : "Member") + (joined ? " · joined " + joined : "")),
       h("div", { class: "stats" }, stat(picks.length, picks.length === 1 ? "post" : "posts"), stat(likesReceived, "hearts received"), stat(tried.length, "tried"), stat(comments.length, comments.length === 1 ? "comment" : "comments"))),
+    prof.is_owner ? h("a", { class: "btn", href: INSTAGRAM_URL, target: "_blank", rel: "noopener noreferrer" }, "@bodisaiteja on Instagram ↗") : null,
     isMe && !editingName ? h("button", { class: "btn", type: "button", onclick: () => { editingName = true; render(); requestAnimationFrame(() => { const i = $("pName"); i?.focus(); i?.select(); }); } }, "Edit name") : null);
 
   const TABS = [["picks", "Posts", picks.length], ["tried", "Tried", tried.length], ["liked", "Loved", liked.length], ["comments", "Comments", comments.length]];
@@ -985,7 +990,7 @@ function renderProfile(id) {
         : h("div", { class: "danger-zone" }, h("p", null, "Leaving? You can delete your account and everything you've shared."),
             h("div", null, h("button", { class: "btn ghost danger", type: "button", onclick: () => { confirmDeleteAccount = true; render(); } }, "Delete my account")));
   }
-  box.replaceChildren(back, head, tabs, body, danger);
+  box.replaceChildren(...[back, head, tabs, body, danger].filter(Boolean));
 }
 window.addEventListener("hashchange", () => { sharingId = null; moreId = null; replyTo = null; editingCommentId = null; colEditing = false; confirmDeleteAccount = false; editingName = false; nameErr = ""; profileTab = "picks"; pendingDelete = null; render(); window.scrollTo(0, 0); });
 
@@ -996,7 +1001,7 @@ function renderViewer() {
   const pic = me.avatar_url && isSafeUrl(me.avatar_url) ? h("img", { class: "avatar", src: me.avatar_url, alt: "", referrerpolicy: "no-referrer", onerror: e => e.target.remove() }) : null;
   const unread = state.notifications.filter(n => !n.read_at).length;
   const bell = state.v3 ? h("a", { class: "bell", href: "#activity", title: "Notifications", "aria-label": unread ? unread + " new notifications" : "Notifications" }, "🔔", unread ? h("span", { class: "bn" }, unread > 9 ? "9+" : String(unread)) : null) : null;
-  box.replaceChildren(bell, h("a", { class: "me-link", href: "#u-" + state.me, title: "Your profile" }, pic, h("span", { class: "who" }, (me.name || "You") + (state.isOwner ? " · owner" : ""))), h("button", { class: "btn ghost", type: "button", onclick: signOut }, "Sign out"));
+  box.replaceChildren(...[bell, h("a", { class: "me-link", href: "#u-" + state.me, title: "Your profile" }, pic, h("span", { class: "who" }, (me.name || "You") + (state.isOwner ? " · owner" : ""))), h("button", { class: "btn ghost", type: "button", onclick: signOut }, "Sign out")].filter(Boolean));
 }
 
 function renderCats() {
@@ -1442,6 +1447,11 @@ function copyTopBtn() {
 
 // Release notes. Add a new entry at the TOP of this list with every update (see CLAUDE.md).
 const RELEASES = [
+  { v: "1.8", date: "2026-11-28", title: "say hi", items: [
+    "The person who made this site is now linked at the bottom of every page: @bodisaiteja on Instagram.",
+    "The owner's profile has an Instagram button too.",
+    "Fixed a stray “null” showing at the bottom of some profile pages.",
+  ] },
   { v: "1.7", date: "2026-11-28", title: "release notes", items: [
     "This page! Every update to the site is listed here, newest first.",
     "A ✦ next to “what's new” at the bottom of the page means there's an update you haven't seen yet.",
@@ -1627,8 +1637,8 @@ function renderThumbEdit() {
   if (!src) { box.hidden = true; box.replaceChildren(); return; }
   const frame = h("div", { class: "thumb" });
   frame.append(h("img", { src, alt: "", referrerpolicy: "no-referrer", onerror: () => { box.hidden = true; } }));
-  box.replaceChildren(frame, h("span", null, draftThumb ? "Picture from the link" : "Picture from the video"),
-    draftThumb ? h("button", { class: "btn ghost", type: "button", onclick: () => { draftThumb = null; renderThumbEdit(); } }, "Remove") : null);
+  box.replaceChildren(...[frame, h("span", null, draftThumb ? "Picture from the link" : "Picture from the video"),
+    draftThumb ? h("button", { class: "btn ghost", type: "button", onclick: () => { draftThumb = null; renderThumbEdit(); } }, "Remove") : null].filter(Boolean));
   box.hidden = false;
 }
 let aiFields = new Set();
