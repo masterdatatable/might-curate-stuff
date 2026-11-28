@@ -58,6 +58,12 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 
 **Keep-awake**: `.github/workflows/keep-awake.yml` reads one post every two days so Supabase doesn't pause the free project.
 
+## Release notes (do this with every update)
+
+- `#updates` ("What's new", footer link) lists every update from the `RELEASES` array in `index.html`, newest first.
+- **Every time you change the site, add a new entry at the top of `RELEASES`**: bump the version (1.7 → 1.8 for features, 1.7.1 for small fixes), use today's date, give a short lowercase-friendly title, and write 1–4 plain-language bullets about what members will notice (not technical details). Several small tweaks in one session can share one entry.
+- A ✦ next to the footer link shows until someone opens the page (`mcs.updatesSeen` in localStorage).
+
 ## Design
 
 Single dark look matching the owner's reference image: near-black background, olive green header band (`#363D27`), black boxes with white serif labels (Playfair Display italic), pale lavender accent (`#C8CCEA`).

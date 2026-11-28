@@ -267,6 +267,15 @@ a.chip { text-decoration: none; color: inherit; }
 .toprow:hover .tt b { text-decoration: underline; text-underline-offset: 3px; }
 .tw-share { display: flex; flex-wrap: wrap; gap: 8px; }
 .score-note { color: var(--muted); font-size: 0.8125rem; margin: 0; }
+.rel { padding: 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); display: grid; gap: 8px; }
+.rel-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.rel-head h2 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em; font-size: 1.2rem; margin: 0; }
+.rel-head .rv { font-family: var(--font-label); font-style: italic; font-weight: 700; font-size: 0.8125rem; background: #000; border-radius: 3px; padding: 1px 7px 2px; }
+.rel-head .rd { color: var(--muted); font-size: 0.8125rem; }
+.rel ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 4px; }
+.rel li::marker { color: var(--accent); }
+.rel.unseen { border-color: var(--accent); }
+.newdot { color: var(--accent); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: color-mix(in oklab, var(--accent) 35%, var(--line)); } }
 </style>
@@ -329,7 +338,7 @@ a.chip { text-decoration: none; color: inherit; }
   <section class="single" id="postView" hidden></section>
   <section class="profile" id="colView" hidden></section>
   <section class="profile" id="pageView" hidden></section>
-  <p class="foot"><a href="#" id="aboutLink">About this group</a> · <a href="privacy.html">Privacy</a><span id="ownerLinkWrap" hidden> · <a href="#owner">Owner tools</a></span></p>
+  <p class="foot"><a href="#" id="aboutLink">About this group</a> · <a href="#updates" id="updatesLink">What's new</a> · <a href="privacy.html">Privacy</a><span id="ownerLinkWrap" hidden> · <a href="#owner">Owner tools</a></span></p>
 </main>
 
 <dialog id="welcome" aria-labelledby="wTitle">
@@ -756,7 +765,7 @@ function routeCollection() {
 function render() {
   renderViewer();
   const pid = routeProfile(), postId = routePost(), colId = routeCollection();
-  const page = { "#activity": "activity", "#owner": "owner" }[location.hash] || null;
+  const page = { "#activity": "activity", "#owner": "owner", "#updates": "updates" }[location.hash] || null;
   const other = !!(pid || postId || colId || page);
   $("homeView").hidden = other;
   $("profileView").hidden = !pid;
@@ -765,11 +774,13 @@ function render() {
   $("pageView").hidden = !page;
   $("addBtn").hidden = !!pid && pid !== state.me;
   $("ownerLinkWrap").hidden = !state.isOwner;
+  renderUpdatesLink();
   if (postId) { renderPostView(postId); return; }
   if (pid) { renderProfile(pid); return; }
   if (colId) { renderCollection(colId); return; }
   if (page === "activity") { renderActivity(); return; }
   if (page === "owner") { renderOwner(); return; }
+  if (page === "updates") { renderUpdates(); return; }
   renderHero();
   renderQuick();
   renderTopWeek();
@@ -1427,6 +1438,79 @@ function copyTopBtn() {
     setTimeout(() => { btn.textContent = "Copy message"; }, 2500);
   } }, "Copy message");
   return btn;
+}
+
+// Release notes. Add a new entry at the TOP of this list with every update (see CLAUDE.md).
+const RELEASES = [
+  { v: "1.7", date: "2026-11-28", title: "release notes", items: [
+    "This page! Every update to the site is listed here, newest first.",
+    "A ✦ next to “what's new” at the bottom of the page means there's an update you haven't seen yet.",
+  ] },
+  { v: "1.6", date: "2026-11-28", title: "this week's top, for whatsapp", items: [
+    "The home page shows the week's top 3 posts, scored on hearts, tries and comments from other people.",
+    "Share to WhatsApp or copy a ready-made 🥇🥈🥉 message for the group.",
+    "The owner's weekly roundup is now ordered by score.",
+  ] },
+  { v: "1.5", date: "2026-11-28", title: "save, reply, collect", items: [
+    "♥ replaces 👍.",
+    "🔖 Save posts for later. Your saved list is private.",
+    "🔔 Notifications when someone loves, tries or comments on your post, replies to you or @mentions you.",
+    "Reply to comments, edit your own, and @mention people by name.",
+    "Add an optional “something to think about” question when sharing.",
+    "Collections: group posts into themed lists from the ⋯ menu on any post.",
+    "“Got time?” filters (5, 15, 30 min or longer) and 🎲 Surprise me.",
+    "A “new” badge on posts shared since your last visit.",
+    "A heads-up when you paste a link someone has already shared.",
+    "Add the site to your phone's home screen; on Android you can share links straight into it.",
+    "Delete your account from your profile if you ever want to leave.",
+  ] },
+  { v: "1.4", date: "2026-11-28", title: "pictures and sharing", items: [
+    "Every post gets a square picture: the video thumbnail, the article's preview image, or a category icon.",
+    "↗ Share any post to WhatsApp, Telegram, email or anywhere else on your phone.",
+    "Each post has its own page, so shared links open straight to it.",
+    "Links to the site show a proper preview card in WhatsApp.",
+  ] },
+  { v: "1.3", date: "2026-11-28", title: "a home for the group", items: [
+    "A welcome on the home page explaining what the group is about, with a link to join the WhatsApp group.",
+    "New members get a short welcome the first time they sign in.",
+    "A new look: everything in lowercase with a new heading font.",
+    "Tap the site name at the top to get back home.",
+  ] },
+  { v: "1.2", date: "2026-11-28", title: "profiles", items: [
+    "Tap anyone's name to see their profile: what they've shared, tried, loved and commented on.",
+    "Change your display name from your profile.",
+  ] },
+  { v: "1.1", date: "2026-11-28", title: "smarter links", items: [
+    "✨ Auto-fill reads the link you paste and fills in the details: title, channel, length, author, reading time and more.",
+    "A warning when a link has tracking tags, with a one-tap way to remove them.",
+    "A privacy page explaining what the site stores.",
+  ] },
+  { v: "1.0", date: "2026-11-28", title: "launch", items: [
+    "Share posts, video essays, articles and more, with a line on why they're worth someone's time.",
+    "Sign in with Google. Browsing is open to anyone with the link.",
+    "React, comment, and mark things ✅ tried once you've read or watched them.",
+    "Search and filter by category, genre, language, length and more.",
+  ] },
+];
+function updatesSeen() { return lsGet("mcs.updatesSeen") || ""; }
+function hasUnseenUpdate() { return updatesSeen() !== RELEASES[0].v; }
+function renderUpdatesLink() {
+  const a = $("updatesLink");
+  a.replaceChildren(...["What's new", hasUnseenUpdate() ? h("span", { class: "newdot", "aria-label": "new update" }, " ✦") : null].filter(Boolean));
+}
+function renderUpdates() {
+  const box = $("pageView");
+  const back = h("a", { class: "back", href: "#" }, "← All posts");
+  const seen = updatesSeen();
+  const seenIdx = RELEASES.findIndex(r => r.v === seen);
+  const fmt = d => new Date(d + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+  box.replaceChildren(back, h("h1", { class: "pname" }, "what's new"),
+    h("p", { class: "psub", style: "margin:0" }, "Every update to the site, newest first."),
+    ...RELEASES.map((r, i) => h("section", { class: "rel" + (seen && (seenIdx === -1 || i < seenIdx) ? " unseen" : "") },
+      h("div", { class: "rel-head" }, h("span", { class: "rv" }, "v" + r.v), h("h2", null, r.title), h("span", { class: "rd" }, fmt(r.date))),
+      h("ul", null, ...r.items.map(t => h("li", null, t))))));
+  lsSet("mcs.updatesSeen", RELEASES[0].v);
+  renderUpdatesLink();
 }
 
 // Owner tools
