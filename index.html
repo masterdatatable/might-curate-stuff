@@ -367,7 +367,7 @@ a.chip { text-decoration: none; color: inherit; }
   <form class="dlg" id="edForm" novalidate>
     <h2 id="edTitle">Share something</h2>
     <div class="field">
-      <label for="fUrl">Link</label>
+      <label for="fUrl">Link <span class="hint" id="urlHint"></span></label>
       <input id="fUrl" type="url" placeholder="https://… (YouTube, IMDb, Goodreads, Spotify, Google Maps, an article…)" required autocomplete="off">
       <div class="track-warn" id="trackWarn" hidden></div>
       <div class="track-warn ok" id="dupWarn" hidden></div>
@@ -1444,10 +1444,11 @@ function copyTopBtn() {
 
 // "What's new": a plain summary of what people can do here. Update it with every change and bump GUIDE_VERSION
 // (not shown to anyone) so the ✦ appears for people who haven't seen the latest version.
-const GUIDE_VERSION = "9";
+const GUIDE_VERSION = "10";
 const GUIDE = [
   ["share something", [
     "Paste a link to an article, video essay, podcast, book or anything else, and add a line on why it's worth someone's time.",
+    "Movies and TV shows don't need a link: just type the title and auto-fill does the rest.",
     "✨ Auto-fill reads the link and fills in the title, picture and details for you.",
     "Add an optional question for people to think about.",
     "You'll get a heads-up if a link has tracking tags, or if someone's already shared it.",
@@ -1618,6 +1619,7 @@ function renderRate() {
 }
 
 function renderDetFields(values) {
+  updateUrlHint();
   const cat = CAT[$("fCat").value] || CAT.other;
   $("detFields").replaceChildren(...cat.fields.map(f => {
     const id = "d-" + f.k;
@@ -1673,6 +1675,13 @@ function openEditor(post) {
   $("editor").showModal();
   $(post ? "fWhy" : "fUrl").focus();
 }
+// Movies and TV shows can be shared without a link (the owner's rule); everything else needs one.
+const LINK_OPTIONAL = new Set(["movie", "tv"]);
+const linkOptional = () => LINK_OPTIONAL.has($("fCat").value);
+function updateUrlHint() {
+  $("urlHint").textContent = linkOptional() ? "(optional for movies and TV shows)" : "";
+  $("fUrl").required = !linkOptional();
+}
 function closeEditor() { aiCtl = null; $("editor").close(); }
 
 /* ---------- AI auto-fill via the "autofill" server function (supabase/functions/autofill) ---------- */
@@ -1686,13 +1695,15 @@ function setAiStatus(msg, busy) {
 
 async function runAutofill() {
   const url = $("fUrl").value.trim();
-  if (!isSafeUrl(url)) { setAiStatus("Paste a link starting with https:// first."); $("fUrl").focus(); return; }
+  if (url && !isSafeUrl(url)) { setAiStatus("Links need to start with https://"); $("fUrl").focus(); return; }
+  if (!url && !linkOptional()) { setAiStatus("Paste a link starting with https:// first. (Movies and TV shows can go without one.)"); $("fUrl").focus(); return; }
+  if (!url && !$("fTitle").value.trim()) { setAiStatus("Type the title first, then auto-fill."); $("fTitle").focus(); return; }
   if (needSignIn("use auto-fill")) { closeEditor(); return; }
   const myRun = aiCtl = {};
   setAiStatus("Reading the link and asking Claude…", true);
   try {
     const { data: res, error } = await sb.functions.invoke("autofill", {
-      body: { url, title: $("fTitle").value.trim(), why: $("fWhy").value.trim().slice(0, 400), category: $("fCat").value },
+      body: { url: url || null, title: $("fTitle").value.trim(), why: $("fWhy").value.trim().slice(0, 400), category: $("fCat").value },
     });
     if (aiCtl !== myRun) return;
     if (error) {
@@ -1734,16 +1745,22 @@ async function savePick(e) {
   const title = $("fTitle").value.trim(), why = $("fWhy").value.trim(), url = $("fUrl").value.trim();
   if (!title) { $("edErr").textContent = "Add a title so people know what this is."; $("fTitle").focus(); return; }
   if (!why) { $("edErr").textContent = "Add a line on why it's worth someone's time."; $("fWhy").focus(); return; }
-  if (!url) { $("edErr").textContent = "Add a link so people can find it."; $("fUrl").focus(); return; }
-  if (!isSafeUrl(url)) { $("edErr").textContent = "Links need to start with https://"; $("fUrl").focus(); return; }
+  if (!url && !linkOptional()) { $("edErr").textContent = "Add a link so people can find it. (Only movies and TV shows can go without one.)"; $("fUrl").focus(); return; }
+  if (url && !isSafeUrl(url)) { $("edErr").textContent = "Links need to start with https://"; $("fUrl").focus(); return; }
   const details = readDetFields();
   if (isSafeUrl(draftThumb)) details.thumb = draftThumb;
-  const row = { title: title.slice(0, 120), why: why.slice(0, 600), url, category: $("fCat").value, rating: draftRating || null, details, ai_fields: [...aiFields].filter(k => k in details) };
+  const row = { title: title.slice(0, 120), why: why.slice(0, 600), url: url || null, category: $("fCat").value, rating: draftRating || null, details, ai_fields: [...aiFields].filter(k => k in details) };
   if (state.v3) row.question = $("fQuestion").value.trim().slice(0, 300) || null;
   $("edSave").disabled = true;
   const { error } = editing ? await sb.from("picks").update(row).eq("id", editing.id) : await sb.from("picks").insert(row);
   $("edSave").disabled = false;
-  if (error) { console.error(error); $("edErr").textContent = "Couldn't save: " + error.message; return; }
+  if (error) {
+    console.error(error);
+    $("edErr").textContent = !url && /null value|violates/i.test(error.message)
+      ? "Couldn't save without a link yet: the site owner needs to run one database update (supabase/004_optional_links.sql). Add a link for now."
+      : "Couldn't save: " + error.message;
+    return;
+  }
   const wasNew = !editing;
   closeEditor();
   if (wasNew && filt.cats.size && !filt.cats.has(row.category)) filt.cats.add(row.category);
@@ -1752,6 +1769,7 @@ async function savePick(e) {
 
 /* ---------- Wiring ---------- */
 $("fCat").replaceChildren(...CATS.map(c => h("option", { value: c.id }, c.label)));
+$("fCat").addEventListener("change", () => updateUrlHint());
 $("fCat").addEventListener("change", () => { catTouched = true; const kept = readDetFields(); renderDetFields(kept); $("catHint").textContent = ""; });
 let guessTimer; const debGuess = () => { clearTimeout(guessTimer); guessTimer = setTimeout(updateGuess, 250); };
 $("fUrl").addEventListener("input", debGuess);

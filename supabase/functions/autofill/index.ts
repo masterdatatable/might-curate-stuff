@@ -141,10 +141,12 @@ Deno.serve(async (req) => {
 
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return json({ error: "Send JSON" }, 400); }
-  const u = safeUrl(input.url);
-  if (!u) return json({ error: "The link must be a public https:// address." }, 400);
+  const typedTitleRaw = String(input.title || "").trim();
+  const u = input.url ? safeUrl(input.url) : null;
+  if (input.url && !u) return json({ error: "The link must be a public https:// address." }, 400);
+  if (!u && !typedTitleRaw) return json({ error: "Add a link or a title first." }, 400);
 
-  const link = await readLink(u);
+  const link = u ? await readLink(u) : { note: "No link was given; work from the title alone." };
   const typedTitle = String(input.title || "").slice(0, 200);
   const why = String(input.why || "").slice(0, 400);
   const guess = String(input.category || "other");

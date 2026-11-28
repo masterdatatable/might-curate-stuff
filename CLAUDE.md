@@ -17,7 +17,7 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 ## Product rules (agreed with the owner)
 
 **Posts**
-- Every post needs a **link (https only)**, a **title** and a **why** sentence. Rating 1–5 and a "something to think about" question (`picks.question`) are optional.
+- Every post needs a **title** and a **why** sentence, and a **link (https only)**, except movies and TV shows, where the link is optional (`LINK_OPTIONAL`; database rule `picks_url_required` in `004_optional_links.sql`). Auto-fill works from the title alone for those. Rating 1–5 and a "something to think about" question (`picks.question`) are optional.
 - Categories are a fixed list (see `CATS` in `index.html`), with Article, Video, Podcast and Book first. Each has its own detail fields.
 - Category is guessed instantly from the link/title, then AI fills details. AI-filled details are marked ✨ and stay editable.
 - Pasted links with tracking tags or redirect wrappers get a warning and a "Remove tracking" button (`cleanLink`). Never strip silently.
@@ -55,7 +55,7 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 - Link previews: Open Graph tags point to `og.png` (from `tools/og-image.html`).
 - Installable app: `manifest.webmanifest` + `icons/` (from `tools/icon.html`). On Android the installed app appears in the share sheet (`share_target` → `?share_url=…`), which opens the share form.
 
-**Database migrations** (the owner runs each once in the Supabase SQL editor): `schema.sql`, `002_profile_names.sql`, `003_more_features.sql`. The site checks for 003's tables and quietly turns those features off if they're missing.
+**Database migrations** (the owner runs each once in the Supabase SQL editor): `schema.sql`, `002_profile_names.sql`, `003_more_features.sql`, `004_optional_links.sql`. The site checks for 003's tables and quietly turns those features off if they're missing.
 
 **Keep-awake**: `.github/workflows/keep-awake.yml` reads one post every two days so Supabase doesn't pause the free project.
 
