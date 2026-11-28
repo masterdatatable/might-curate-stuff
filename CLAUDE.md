@@ -26,7 +26,11 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 
 ## Design
 
-Single dark look matching the owner's reference image: near-black background, olive green header band (`#363D27`), white condensed uppercase headings (Anton), black boxes with white serif labels (Playfair Display), pale lavender accent (`#C8CCEA`). Colours are CSS tokens in `:root` — change them there, not inline.
+Single dark look matching the owner's reference image: near-black background, olive green header band (`#363D27`), black boxes with white serif labels (Playfair Display italic), pale lavender accent (`#C8CCEA`).
+
+- **Everything displays in lowercase** (`text-transform: lowercase` on body, buttons, selects, placeholders). Text is stored as typed; inputs show what people type. Never add uppercase styling.
+- Headings and the site name use **Bricolage Grotesque** (heavy weights, slightly tight letter-spacing); body text uses Inter.
+- Colours are CSS tokens in `:root`. Change them there, not inline.
 
 ## Safety
 
