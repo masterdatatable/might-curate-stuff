@@ -17,6 +17,7 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 - Every pick needs a **link (https only)**, a **title** and a **why** sentence. Rating 1–5 is optional.
 - Categories are a fixed list: Movie, TV Show, Book, Article, Music, Podcast, Video, Place, Food, Product, App / Game, Other. Each has its own detail fields (see `CATS` in `index.html`).
 - Category is guessed instantly from the link/title, then AI fills details. AI-filled details are marked ✨ and stay editable.
+- When a pasted link has tracking tags (utm_*, fbclid, YouTube/Spotify `si`, Amazon `ref`…) or is a redirect wrapper (google.com/url, l.facebook.com), the form warns and offers "Remove tracking" (`cleanLink` in `index.html`). It warns, never strips silently.
 - Reactions: 👍 like, ✅ "I tried it", 💬 comments.
 - Everyone edits/deletes only their own posts and comments; the owner can delete anything.
 - Browsing should be open to anyone with the link; posting/reacting requires Google sign-in (Stage 2).

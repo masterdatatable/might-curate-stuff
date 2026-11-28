@@ -139,6 +139,10 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
 .rate button { background: none; border: none; font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--line); padding: 2px; }
 .rate button.on { color: var(--mark); }
 .rate .clear { font-size: 0.8125rem; color: var(--muted); margin-left: 6px; }
+.track-warn { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 6px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--mark); background: color-mix(in oklab, var(--mark) 10%, var(--surface)); font-size: 0.8125rem; }
+.track-warn .msg { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.track-warn code { font-size: 0.75rem; background: #000; border-radius: 4px; padding: 1px 5px; }
+.track-warn.ok { border-color: var(--accent); background: var(--accent-soft); }
 .err { color: var(--danger); font-size: 0.8125rem; min-height: 1em; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .foot { text-align: center; font-size: 0.8125rem; margin: 0 0 32px; }
@@ -197,6 +201,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
     <div class="field">
       <label for="fUrl">Link</label>
       <input id="fUrl" type="url" placeholder="https://… (YouTube, IMDb, Goodreads, Spotify, Google Maps, an article…)" required autocomplete="off">
+      <div class="track-warn" id="trackWarn" hidden></div>
     </div>
     <div class="field">
       <label for="fTitle">Title</label>
@@ -360,6 +365,73 @@ function fmtVal(f, v) {
   if (f.k === "readingTime") return v + " min read";
   if (f.k === "runtime" && Number(v) >= 60) { const m = Number(v); return Math.floor(m / 60) + " h " + (m % 60 ? (m % 60) + " min" : ""); }
   return f.unit ? v + " " + f.unit : String(v);
+}
+
+/* ---------- Tracking-link cleaner ---------- */
+// Query parameters that only exist to track who shared or clicked a link.
+const TRACK_EXACT = new Set(["fbclid", "gclid", "gclsrc", "dclid", "gbraid", "wbraid", "msclkid", "yclid", "ttclid", "twclid", "li_fat_id",
+  "mc_cid", "mc_eid", "igsh", "igshid", "_hsenc", "_hsmkt", "mkt_tok", "oly_anon_id", "oly_enc_id", "vero_id", "vero_conv", "wickedid",
+  "ref_src", "ref_url", "s_cid", "smid", "rb_clickid", "srsltid", "_ga", "_gl", "spm", "share_source", "sharer_shareid"]);
+// Share tags that are only tracking on these sites (elsewhere the same name can matter).
+const TRACK_BY_SITE = [
+  [/(^|\.)(youtube\.com|youtu\.be)$/, ["si", "pp", "feature", "ab_channel"]],
+  [/(^|\.)spotify\.com$/, ["si", "context", "nd", "_branch_match_id", "_branch_referrer"]],
+  [/(^|\.)music\.apple\.com$/, ["ls", "uo", "at", "ct"]],
+  [/(^|\.)instagram\.com$/, ["img_index", "utm_medium"]],
+  [/(^|\.)tiktok\.com$/, ["is_from_webapp", "sender_device", "web_id", "_r", "_t"]],
+  [/(^|\.)(x\.com|twitter\.com)$/, ["s", "t"]],
+  [/(^|\.)amazon\.[a-z.]+$/, ["tag", "linkCode", "linkId", "ref_", "pf_rd_r", "pf_rd_p", "pd_rd_r", "pd_rd_w", "pd_rd_wg", "psc", "th", "crid", "sprefix", "qid", "sr", "content-id", "dib", "dib_tag"]],
+];
+// Redirect wrappers: the real link is inside a parameter.
+const WRAPPERS = [
+  [/(^|\.)google\.[a-z.]+$/, "/url", ["q", "url"]],
+  [/^l\.facebook\.com$|^lm\.facebook\.com$/, "/l.php", ["u"]],
+  [/^l\.instagram\.com$/, "/", ["u"]],
+  [/^(www\.)?youtube\.com$/, "/redirect", ["q"]],
+];
+function cleanLink(raw) {
+  let u;
+  try { u = new URL(String(raw).trim()); } catch (e) { return null; }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  const removed = [];
+  let unwrapped = false;
+  for (let hop = 0; hop < 3; hop++) {
+    const w = WRAPPERS.find(([host, path]) => host.test(u.hostname) && u.pathname === path);
+    const inner = w && w[2].map(k => u.searchParams.get(k)).find(Boolean);
+    if (!inner) break;
+    try { const next = new URL(inner); if (!/^https?:$/.test(next.protocol)) break; u = next; unwrapped = true; } catch (e) { break; }
+  }
+  const siteKeys = TRACK_BY_SITE.filter(([host]) => host.test(u.hostname)).flatMap(([, keys]) => keys);
+  for (const key of [...u.searchParams.keys()]) {
+    const k = key.toLowerCase();
+    if (k.startsWith("utm_") || TRACK_EXACT.has(k) || siteKeys.includes(key)) { if (!removed.includes(key)) removed.push(key); u.searchParams.delete(key); }
+  }
+  // Amazon also hides tracking in the path: /dp/ID/ref=...
+  if (/(^|\.)amazon\.[a-z.]+$/.test(u.hostname) && /\/ref=[^/]*$/.test(u.pathname)) { u.pathname = u.pathname.replace(/\/ref=[^/]*$/, ""); removed.push("ref"); }
+  if (u.protocol === "http:" && unwrapped) u.protocol = "https:";
+  let out = u.toString();
+  if (!u.search) out = out.replace(/\?$/, "");
+  return { url: out, removed, unwrapped, changed: removed.length > 0 || unwrapped };
+}
+
+function updateTrackWarn() {
+  const box = $("trackWarn");
+  const res = $("fUrl").value.trim() ? cleanLink($("fUrl").value) : null;
+  if (!res || !res.changed) { box.hidden = true; box.classList.remove("ok"); box.replaceChildren(); return; }
+  const parts = [];
+  if (res.unwrapped) parts.push("is wrapped in a redirect");
+  if (res.removed.length) parts.push("has tracking tags");
+  const tags = res.removed.slice(0, 4).map(k => h("code", null, k));
+  box.classList.remove("ok");
+  box.replaceChildren(
+    h("span", { class: "msg" }, "Heads up: this link " + parts.join(" and ") + ". ", tags.length ? "(" : null, ...tags.flatMap((t, i) => i ? [" ", t] : [t]), res.removed.length > 4 ? " …" : null, tags.length ? ") " : null, "They tell the site who shared it."),
+    h("button", { class: "btn", type: "button", onclick: () => {
+      $("fUrl").value = res.url;
+      box.classList.add("ok");
+      box.replaceChildren(h("span", { class: "msg" }, "Tracking removed. This is the clean link now."));
+      updateGuess();
+    } }, "Remove tracking"));
+  box.hidden = false;
 }
 
 /* ---------- Smart category guessing (free, instant) ---------- */
@@ -651,6 +723,7 @@ function openEditor(post) {
   $("edTitle").textContent = post ? "Edit your pick" : "Add a pick";
   $("edSave").textContent = post ? "Save changes" : "Save pick";
   $("fUrl").value = post?.url || "";
+  updateTrackWarn();
   $("fTitle").value = post?.title || "";
   $("fWhy").value = post?.why || "";
   $("fCat").value = post?.category || "other";
@@ -739,6 +812,7 @@ $("fCat").replaceChildren(...CATS.map(c => h("option", { value: c.id }, c.label)
 $("fCat").addEventListener("change", () => { catTouched = true; const kept = readDetFields(); renderDetFields(kept); $("catHint").textContent = ""; });
 let guessTimer; const debGuess = () => { clearTimeout(guessTimer); guessTimer = setTimeout(updateGuess, 250); };
 $("fUrl").addEventListener("input", debGuess);
+let trackTimer; $("fUrl").addEventListener("input", () => { clearTimeout(trackTimer); trackTimer = setTimeout(updateTrackWarn, 250); });
 $("fTitle").addEventListener("input", debGuess);
 $("aiBtn").addEventListener("click", runAutofill);
 $("edForm").addEventListener("submit", savePick);
