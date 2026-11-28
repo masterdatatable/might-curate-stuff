@@ -37,11 +37,11 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 
 **People**
 - Profiles at `#u-<id>`: name, stats, tabs for Posts / Tried / Loved / Comments / Collections, and Saved (only on your own profile). People change only their own name.
-- Member approval (`profiles.approved`, `site_settings.require_approval`, on by default): new sign-ups can browse; the owner approves them before they can post, react or comment. The first person to sign in is the owner.
+- No member approval: anyone who signs in with Google can post, react and comment straight away (the owner said they don't need approval). The database still has `profiles.approved` and `site_settings.require_approval` (false); setting it to true in the SQL editor would switch approval back on, but the owner tools no longer show approve buttons. The owner gets a 🔔 "joined the group" notification for each new member.
 - Delete my account (non-owners) on your own profile, via the `delete_my_account()` database function.
 - Everyone edits/deletes only their own posts and comments; the owner can delete anything and hide posts (`picks.hidden`).
 
-**Owner tools** (`#owner`, footer link for the owner): members list with approve / remove access, the approval switch, a weekly roundup (copy or open in WhatsApp), hidden posts, and a JSON backup download.
+**Owner tools** (`#owner`, footer link for the owner): members list, a weekly roundup (copy or open in WhatsApp), hidden posts, and a JSON backup download.
 
 **Getting the word out**
 - Home intro with sign-in, Join the WhatsApp group (`WHATSAPP_URL`) and Copy group link; members can hide it, and the footer's "About this group" brings it back.

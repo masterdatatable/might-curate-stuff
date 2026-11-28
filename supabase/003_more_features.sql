@@ -5,9 +5,10 @@
 -- ============ Site settings (owner tools) ============
 create table if not exists public.site_settings (
   id int primary key default 1 check (id = 1),
-  require_approval boolean not null default true
+  require_approval boolean not null default false
 );
-insert into public.site_settings (id) values (1) on conflict (id) do nothing;
+-- Member approval is off: anyone who signs in can post. (Set require_approval = true here to switch it on.)
+insert into public.site_settings (id, require_approval) values (1, false) on conflict (id) do nothing;
 alter table public.site_settings enable row level security;
 drop policy if exists "read settings" on public.site_settings;
 create policy "read settings" on public.site_settings for select using (true);
@@ -30,7 +31,7 @@ create or replace function public.is_member()
 returns boolean language sql stable security definer set search_path = public as $$
   select auth.uid() is not null and (
     coalesce((select approved or is_owner from public.profiles where id = auth.uid()), false)
-    or not coalesce((select require_approval from public.site_settings where id = 1), true)
+    or not coalesce((select require_approval from public.site_settings where id = 1), false)
   );
 $$;
 
@@ -233,12 +234,12 @@ drop trigger if exists profiles_notify_approved on public.profiles;
 create trigger profiles_notify_approved after update on public.profiles
   for each row execute function public.notify_approved();
 
--- New sign-ups: first person is owner; others need approval (if switched on); the owner is told.
+-- New sign-ups: the first person is the owner; the owner gets a notification when someone joins.
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
   first_user boolean := not exists (select 1 from public.profiles);
-  open_door boolean := not coalesce((select require_approval from public.site_settings where id = 1), true);
+  open_door boolean := not coalesce((select require_approval from public.site_settings where id = 1), false);
 begin
   insert into public.profiles (id, name, avatar_url, is_owner, approved)
   values (

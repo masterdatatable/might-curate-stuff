@@ -415,7 +415,7 @@ const DAY = 86400000;
 
 /* ---------- State, loaded from the shared database ---------- */
 let state = { me: null, isOwner: false, isMember: false, profiles: {}, posts: [], loaded: false,
-  v3: false, settings: { require_approval: true }, saves: new Set(), notifications: [], collections: [], collItems: [] };
+  v3: false, settings: { require_approval: false }, saves: new Set(), notifications: [], collections: [], collItems: [] };
 
 function notice(msg, kind) {
   const n = $("notice");
@@ -447,7 +447,7 @@ async function loadAll() {
   }
   state.profiles = Object.fromEntries(profiles.data.map(p => [p.id, p]));
   state.v3 = cols !== null;
-  state.settings = settings || { require_approval: true };
+  state.settings = settings || { require_approval: false };
   state.collections = cols || [];
   state.collItems = items || [];
   state.saves = new Set((saves || []).map(x => x.pick_id));
@@ -1331,7 +1331,7 @@ function notifParts(n) {
     mention: [who + " mentioned you on " + t, "#p-" + n.pick_id],
     like: [who + " loved " + t + " ♥", "#p-" + n.pick_id],
     tried: [who + " tried " + t + " ✅", "#p-" + n.pick_id],
-    join: [who + " joined and is waiting for your approval", "#owner"],
+    join: [who + " joined the group 👋", "#u-" + n.actor_id],
     approved: ["You're approved! You can now share, react and comment.", "#"],
   }[n.kind] || [who + " did something", "#"];
 }
@@ -1381,30 +1381,14 @@ function renderOwner() {
   if (!state.v3) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "One database update needed"), h("p", null, "Run supabase/003_more_features.sql in the Supabase SQL editor to switch these tools on."))); return; }
 
   const people = Object.values(state.profiles).sort((a, b) => (a.approved === b.approved ? Date.parse(b.created_at) - Date.parse(a.created_at) : a.approved ? 1 : -1));
-  const setApproved = async (pr, val) => {
-    const { error } = await sb.from("profiles").update({ approved: val }).eq("id", pr.id);
-    if (error) return fail(error, val ? "approve them" : "remove their access");
-    await loadAll();
-  };
   const members = h("section", { class: "osec" }, h("h2", null, "members"),
-    h("p", null, people.filter(x => !x.approved && !x.is_owner).length + " waiting · " + people.length + " total"),
+    h("p", null, people.length + (people.length === 1 ? " person has" : " people have") + " joined. Anyone who signs in can share straight away."),
     ...people.map(pr => {
       const n = state.posts.filter(x => x.by === pr.id).length;
-      const status = pr.is_owner ? "owner" : pr.approved ? "member" : "waiting for approval";
+      const status = pr.is_owner ? "owner" : "member";
       return h("div", { class: "mrow" },
-        h("span", { class: "mname" }, h("a", { class: "plink", href: "#u-" + pr.id }, pr.name || "Someone"), h("span", { class: "psub" }, " · " + status + " · joined " + ago(Date.parse(pr.created_at)) + " · " + n + (n === 1 ? " post" : " posts"))),
-        pr.is_owner ? null : pr.approved
-          ? h("button", { class: "btn ghost danger", type: "button", onclick: () => setApproved(pr, false) }, "Remove access")
-          : h("button", { class: "btn primary", type: "button", onclick: () => setApproved(pr, true) }, "Approve"));
+        h("span", { class: "mname" }, h("a", { class: "plink", href: "#u-" + pr.id }, pr.name || "Someone"), h("span", { class: "psub" }, " · " + status + " · joined " + ago(Date.parse(pr.created_at)) + " · " + n + (n === 1 ? " post" : " posts"))));
     }));
-
-  const approvalToggle = h("section", { class: "osec" }, h("h2", null, "who can post"),
-    h("p", null, state.settings.require_approval ? "New people can browse straight away, but you approve them before they can post, react or comment." : "Anyone who signs in with Google can post straight away."),
-    h("div", null, h("button", { class: "btn", type: "button", onclick: async () => {
-      const { error } = await sb.from("site_settings").update({ require_approval: !state.settings.require_approval }).eq("id", 1);
-      if (error) return fail(error, "change that setting");
-      await loadAll();
-    } }, state.settings.require_approval ? "Let anyone post without approval" : "Require my approval for new members")));
 
   const text = roundupText();
   const copyBtn = h("button", { class: "btn primary", type: "button", onclick: async () => {
@@ -1424,7 +1408,7 @@ function renderOwner() {
     h("p", null, "Download every post, comment, reaction, profile and collection as a file to keep somewhere safe."),
     h("div", null, h("button", { class: "btn", type: "button", onclick: downloadBackup }, "Download backup")));
 
-  box.replaceChildren(back, h("h1", { class: "pname" }, "owner tools"), members, approvalToggle, roundup, hiddenSec, backup);
+  box.replaceChildren(back, h("h1", { class: "pname" }, "owner tools"), members, roundup, hiddenSec, backup);
 }
 
 // "Already shared" check in the share form
