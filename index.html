@@ -276,6 +276,11 @@ a.chip { text-decoration: none; color: inherit; }
 .rel ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 4px; }
 .rel li::marker { color: var(--accent); }
 .newdot { color: var(--accent); }
+.pick-list { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--accent); background: var(--surface); }
+.pick-list .lbl { font-size: 0.8125rem; color: var(--muted); }
+.pick-list button { text-align: left; white-space: normal; border-radius: 10px; justify-content: flex-start; }
+.pick-list button b { font-weight: 600; }
+.pick-list button span { color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: color-mix(in oklab, var(--accent) 35%, var(--line)); } }
 </style>
@@ -381,6 +386,7 @@ a.chip { text-decoration: none; color: inherit; }
       <button class="btn primary" type="button" id="aiBtn">✨ Auto-fill details</button>
       <span class="status" id="aiStatus">Paste a link, then auto-fill.</span>
     </div>
+    <div class="pick-list" id="pickList" hidden></div>
     <div class="two">
       <div class="field">
         <label for="fCat">Category</label>
@@ -1444,11 +1450,11 @@ function copyTopBtn() {
 
 // "What's new": a plain summary of what people can do here. Update it with every change and bump GUIDE_VERSION
 // (not shown to anyone) so the ✦ appears for people who haven't seen the latest version.
-const GUIDE_VERSION = "10";
+const GUIDE_VERSION = "11";
 const GUIDE = [
   ["share something", [
     "Paste a link to an article, video essay, podcast, book or anything else, and add a line on why it's worth someone's time.",
-    "Movies and TV shows don't need a link: just type the title and auto-fill does the rest.",
+    "Movies and TV shows don't need a link: type the title, tap auto-fill, and pick the right one if a few share the name.",
     "✨ Auto-fill reads the link and fills in the title, picture and details for you.",
     "Add an optional question for people to think about.",
     "You'll get a heads-up if a link has tracking tags, or if someone's already shared it.",
@@ -1682,7 +1688,7 @@ function updateUrlHint() {
   $("urlHint").textContent = linkOptional() ? "(optional for movies and TV shows)" : "";
   $("fUrl").required = !linkOptional();
 }
-function closeEditor() { aiCtl = null; $("editor").close(); }
+function closeEditor() { aiCtl = null; showPicks(null); $("editor").close(); }
 
 /* ---------- AI auto-fill via the "autofill" server function (supabase/functions/autofill) ---------- */
 function setAiStatus(msg, busy) {
@@ -1693,17 +1699,38 @@ function setAiStatus(msg, busy) {
   $("aiStatus").textContent = msg || "Paste the link, then auto-fill. It reads the link and fills in what it can; you can edit everything.";
 }
 
-async function runAutofill() {
+function showPicks(cands) {
+  const box = $("pickList");
+  if (!cands) { box.hidden = true; box.replaceChildren(); return; }
+  box.replaceChildren(h("span", { class: "lbl" }, "Which one did you mean?"),
+    ...cands.map(c => h("button", { class: "btn", type: "button", onclick: () => { showPicks(null); runAutofill({ pick: c }); } },
+      h("b", null, c.label), h("span", null, " · " + c.description))),
+    h("button", { class: "btn ghost", type: "button", onclick: () => { showPicks(null); runAutofill({ skipSearch: true }); } }, "None of these, just use the title"));
+  box.hidden = false;
+}
+
+async function runAutofill(opts = {}) {
   const url = $("fUrl").value.trim();
   if (url && !isSafeUrl(url)) { setAiStatus("Links need to start with https://"); $("fUrl").focus(); return; }
   if (!url && !linkOptional()) { setAiStatus("Paste a link starting with https:// first. (Movies and TV shows can go without one.)"); $("fUrl").focus(); return; }
   if (!url && !$("fTitle").value.trim()) { setAiStatus("Type the title first, then auto-fill."); $("fTitle").focus(); return; }
   if (needSignIn("use auto-fill")) { closeEditor(); return; }
   const myRun = aiCtl = {};
-  setAiStatus("Reading the link and asking Claude…", true);
+  showPicks(null);
+  // Movies/TV with no link: find the exact one first, because many titles are shared (Dune 1984 vs 2021).
+  if (!url && linkOptional() && !opts.pick && !opts.skipSearch) {
+    setAiStatus("Looking up “" + $("fTitle").value.trim() + "”…", true);
+    const { data, error } = await sb.functions.invoke("autofill", { body: { mode: "search", title: $("fTitle").value.trim(), category: $("fCat").value } });
+    if (aiCtl !== myRun) return;
+    aiCtl = null; $("aiBtn").disabled = false; $("aiBtn").textContent = "✨ Auto-fill details";
+    const cands = !error && Array.isArray(data?.candidates) ? data.candidates : null;
+    if (cands && cands.length > 1) { setAiStatus("A few titles match. Pick the right one:"); showPicks(cands); return; }
+    return runAutofill(cands && cands.length === 1 ? { pick: cands[0] } : { skipSearch: true });
+  }
+  setAiStatus(opts.pick ? "Filling in “" + opts.pick.label + "”…" : "Reading the link and asking Claude…", true);
   try {
     const { data: res, error } = await sb.functions.invoke("autofill", {
-      body: { url: url || null, title: $("fTitle").value.trim(), why: $("fWhy").value.trim().slice(0, 400), category: $("fCat").value },
+      body: { url: url || null, pick: opts.pick || null, title: $("fTitle").value.trim(), why: $("fWhy").value.trim().slice(0, 400), category: $("fCat").value },
     });
     if (aiCtl !== myRun) return;
     if (error) {
@@ -1727,7 +1754,8 @@ async function runAutofill() {
       else v = String(v).slice(0, 80);
       if (kept[f.k] == null || aiFields.has(f.k)) { merged[f.k] = v; aiFields.add(f.k); filled++; }
     }
-    if (typeof res.title === "string" && res.title.trim() && !$("fTitle").value.trim()) $("fTitle").value = res.title.trim().slice(0, 120);
+    if (typeof res.title === "string" && res.title.trim() && (!$("fTitle").value.trim() || opts.pick)) $("fTitle").value = res.title.trim().slice(0, 120);
+    if (isSafeUrl(res.url) && !$("fUrl").value.trim()) { $("fUrl").value = res.url; updateTrackWarn(); checkDuplicate(); }
     renderDetFields(merged);
     const img = res.link && typeof res.link.image === "string" ? res.link.image : null;
     if (isSafeUrl(img) && !youtubeId($("fUrl").value)) draftThumb = img.slice(0, 1000);
@@ -1775,7 +1803,7 @@ let guessTimer; const debGuess = () => { clearTimeout(guessTimer); guessTimer = 
 $("fUrl").addEventListener("input", debGuess);
 let trackTimer; $("fUrl").addEventListener("input", () => { clearTimeout(trackTimer); trackTimer = setTimeout(() => { updateTrackWarn(); renderThumbEdit(); checkDuplicate(); }, 250); });
 $("fTitle").addEventListener("input", debGuess);
-$("aiBtn").addEventListener("click", runAutofill);
+$("aiBtn").addEventListener("click", () => runAutofill());
 $("edForm").addEventListener("submit", savePick);
 $("edCancel").addEventListener("click", closeEditor);
 $("editor").addEventListener("close", () => { aiCtl = null; });

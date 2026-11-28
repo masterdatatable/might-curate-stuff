@@ -3,6 +3,7 @@
 //    (and, for articles, a word count).
 // 2. Asks Claude Haiku to pick the category and fill in the details.
 // 3. Returns the page's preview picture (link.image) for the post's square thumbnail.
+// Movies/TV without a link: mode "search" lists Wikidata matches; sending one back as "pick" fills from its Wikipedia page.
 // Only signed-in people can call it (the function checks their login itself), so strangers can't spend your AI budget.
 // Needs one secret: ANTHROPIC_API_KEY (Dashboard -> Edge Functions -> Secrets).
 // Deploy with "Verify JWT" turned OFF: this project uses Supabase's newer signing keys, so the login check happens in this code instead.
@@ -126,6 +127,32 @@ async function readLink(u: URL) {
   return info;
 }
 
+// ---- Movies and TV shows without a link: look the title up on Wikidata (Wikipedia's free database) ----
+const WD_HEADERS = { "User-Agent": "MightCurateStuff/1.0 (small friends' recommendations site)", "Accept": "application/json" };
+const KIND_RE: Record<string, RegExp> = {
+  movie: /\b(film|movie|documentary|animated feature)\b/i,
+  tv: /\b(television|tv series|tv show|web series|miniseries|sitcom|anime series|soap opera)\b/i,
+};
+async function searchTitles(title: string, category: string) {
+  const url = "https://www.wikidata.org/w/api.php?action=wbsearchentities&type=item&language=en&uselang=en&limit=20&format=json&search=" + encodeURIComponent(title);
+  const r = await fetch(url, { headers: WD_HEADERS, signal: AbortSignal.timeout(7000) }).catch(() => null);
+  if (!r || !r.ok) return [];
+  const data = await r.json().catch(() => ({}));
+  const re = KIND_RE[category] || KIND_RE.movie;
+  return ((data.search || []) as Array<Record<string, string>>)
+    .filter((x) => x.description && re.test(x.description))
+    .slice(0, 6)
+    .map((x) => ({ id: x.id, label: x.label, description: x.description }));
+}
+async function wikipediaUrlFor(id: string): Promise<string | null> {
+  if (!/^Q\d+$/.test(id)) return null;
+  const r = await fetch(`https://www.wikidata.org/wiki/Special:EntityData/${id}.json`, { headers: WD_HEADERS, signal: AbortSignal.timeout(7000) }).catch(() => null);
+  if (!r || !r.ok) return null;
+  const data = await r.json().catch(() => null);
+  const t = data?.entities?.[id]?.sitelinks?.enwiki?.title;
+  return t ? "https://en.wikipedia.org/wiki/" + encodeURIComponent(t.replace(/ /g, "_")) : null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
@@ -142,6 +169,22 @@ Deno.serve(async (req) => {
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return json({ error: "Send JSON" }, 400); }
   const typedTitleRaw = String(input.title || "").trim();
+
+  // Step 1 for movies/TV without a link: return the possible matches so the person can pick one.
+  if (input.mode === "search") {
+    if (!typedTitleRaw) return json({ error: "Type the title first." }, 400);
+    return json({ candidates: await searchTitles(typedTitleRaw.slice(0, 200), String(input.category || "movie")) });
+  }
+
+  // Step 2: they picked a match, so fill from its Wikipedia page.
+  let chosen: { id: string; label: string; description: string } | null = null;
+  let chosenUrl: string | null = null;
+  if (input.pick && typeof input.pick === "object") {
+    const pk = input.pick as Record<string, unknown>;
+    chosen = { id: String(pk.id || "").slice(0, 20), label: String(pk.label || "").slice(0, 200), description: String(pk.description || "").slice(0, 300) };
+    chosenUrl = await wikipediaUrlFor(chosen.id);
+    if (!input.url && chosenUrl) input.url = chosenUrl;
+  }
   const u = input.url ? safeUrl(input.url) : null;
   if (input.url && !u) return json({ error: "The link must be a public https:// address." }, 400);
   if (!u && !typedTitleRaw) return json({ error: "Add a link or a title first." }, 400);
@@ -158,6 +201,7 @@ Deno.serve(async (req) => {
     JSON.stringify(link),
     "",
     "Title typed by the poster: " + (typedTitle || "(none)"),
+    chosen ? "The poster confirmed it is exactly this one: " + chosen.label + " (" + chosen.description + "). Fill in details for THIS item only." : "",
     "Poster's note: " + (why || "(none)"),
     "Category guessed from the link: " + guess,
     "",
@@ -190,7 +234,7 @@ Deno.serve(async (req) => {
     const start = text.indexOf("{"), end = text.lastIndexOf("}");
     const parsed = start >= 0 && end > start ? JSON.parse(text.slice(start, end + 1)) : null;
     if (!parsed || typeof parsed !== "object") return json({ error: "Auto-fill came back garbled. Try again.", link }, 502);
-    return json({ ...parsed, link });
+    return json({ ...parsed, link, url: chosenUrl });
   } catch (e) {
     console.error(e);
     if (e instanceof Anthropic.RateLimitError) return json({ error: "Too many auto-fills right now. Try again in a minute.", link }, 429);
