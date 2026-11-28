@@ -6,6 +6,7 @@
 // Movies/TV without a link: mode "search" lists Wikidata matches; sending one back as "pick" fills from its Wikipedia page.
 // Only signed-in people can call it (the function checks their login itself), so strangers can't spend your AI budget.
 // Needs one secret: ANTHROPIC_API_KEY (Dashboard -> Edge Functions -> Secrets).
+// Optional secret OMDB_API_KEY (free at omdbapi.com) adds IMDb / Rotten Tomatoes / Metacritic ratings for films and shows.
 // Deploy with "Verify JWT" turned OFF: this project uses Supabase's newer signing keys, so the login check happens in this code instead.
 
 import Anthropic from "npm:@anthropic-ai/sdk";
@@ -144,13 +145,64 @@ async function searchTitles(title: string, category: string) {
     .slice(0, 6)
     .map((x) => ({ id: x.id, label: x.label, description: x.description }));
 }
-async function wikipediaUrlFor(id: string): Promise<string | null> {
-  if (!/^Q\d+$/.test(id)) return null;
+// Links for a Wikidata item: its English Wikipedia page, IMDb page (P345) and Letterboxd page (P6127).
+type Ext = { wikipedia?: string; imdb?: string; letterboxd?: string; imdbId?: string };
+async function entityLinks(id: string): Promise<Ext> {
+  if (!/^Q\d+$/.test(id)) return {};
   const r = await fetch(`https://www.wikidata.org/wiki/Special:EntityData/${id}.json`, { headers: WD_HEADERS, signal: AbortSignal.timeout(7000) }).catch(() => null);
-  if (!r || !r.ok) return null;
+  if (!r || !r.ok) return {};
   const data = await r.json().catch(() => null);
-  const t = data?.entities?.[id]?.sitelinks?.enwiki?.title;
-  return t ? "https://en.wikipedia.org/wiki/" + encodeURIComponent(t.replace(/ /g, "_")) : null;
+  const e = data?.entities?.[id];
+  if (!e) return {};
+  const claim = (pid: string) => e.claims?.[pid]?.[0]?.mainsnak?.datavalue?.value;
+  const title = e.sitelinks?.enwiki?.title;
+  const imdbId = claim("P345"), lb = claim("P6127");
+  const ext: Ext = {};
+  if (typeof title === "string") ext.wikipedia = "https://en.wikipedia.org/wiki/" + encodeURIComponent(title.replace(/ /g, "_"));
+  if (typeof imdbId === "string" && /^tt\d+$/.test(imdbId)) { ext.imdbId = imdbId; ext.imdb = `https://www.imdb.com/title/${imdbId}/`; }
+  if (typeof lb === "string" && /^[a-z0-9-]+$/.test(lb)) ext.letterboxd = `https://letterboxd.com/film/${lb}/`;
+  return ext;
+}
+// Find the Wikidata item behind an IMDb, Letterboxd or English Wikipedia link.
+async function entityIdFor(u: URL): Promise<string | null> {
+  const host = u.hostname.replace(/^www\.|^m\./, "");
+  const search = async (q: string) => {
+    const r = await fetch("https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=" + encodeURIComponent(q), { headers: WD_HEADERS, signal: AbortSignal.timeout(7000) }).catch(() => null);
+    const d = r && r.ok ? await r.json().catch(() => null) : null;
+    const t = d?.query?.search?.[0]?.title;
+    return typeof t === "string" && /^Q\d+$/.test(t) ? t : null;
+  };
+  const imdb = /(^|\.)imdb\.com$/.test(host) && u.pathname.match(/\/title\/(tt\d+)/);
+  if (imdb) return search(`haswbstatement:P345=${imdb[1]}`);
+  const lb = host === "letterboxd.com" && u.pathname.match(/^\/film\/([a-z0-9-]+)/);
+  if (lb) return search(`haswbstatement:P6127=${lb[1]}`);
+  const wp = /^en\.(m\.)?wikipedia\.org$/.test(u.hostname) && u.pathname.match(/^\/wiki\/(.+)$/);
+  if (wp) {
+    const r = await fetch("https://www.wikidata.org/w/api.php?action=wbgetentities&sites=enwiki&props=info&format=json&titles=" + encodeURIComponent(decodeURIComponent(wp[1])), { headers: WD_HEADERS, signal: AbortSignal.timeout(7000) }).catch(() => null);
+    const d = r && r.ok ? await r.json().catch(() => null) : null;
+    const id = Object.keys(d?.entities || {})[0];
+    return id && /^Q\d+$/.test(id) ? id : null;
+  }
+  return null;
+}
+// IMDb rating, Rotten Tomatoes and Metacritic from OMDb (needs the free OMDB_API_KEY secret; skipped without it).
+async function omdbFor(imdbId?: string) {
+  const key = Deno.env.get("OMDB_API_KEY");
+  if (!key || !imdbId) return null;
+  const r = await fetch(`https://www.omdbapi.com/?i=${imdbId}&apikey=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(7000) }).catch(() => null);
+  const d = r && r.ok ? await r.json().catch(() => null) : null;
+  if (!d || d.Response !== "True") return null;
+  const val = (v: unknown) => (typeof v === "string" && v !== "N/A" ? v : null);
+  const src = (name: string) => val((d.Ratings || []).find((x: Record<string, string>) => x.Source === name)?.Value);
+  return {
+    ratings: {
+      imdb: val(d.imdbRating),
+      rottenTomatoes: src("Rotten Tomatoes"),
+      metacritic: src("Metacritic"),
+      on: new Date().toISOString().slice(0, 10),
+    },
+    facts: { year: val(d.Year), runtime: val(d.Runtime), genre: val(d.Genre), director: val(d.Director), language: val(d.Language), seasons: val(d.totalSeasons), type: val(d.Type) },
+  };
 }
 
 Deno.serve(async (req) => {
@@ -179,17 +231,24 @@ Deno.serve(async (req) => {
   // Step 2: they picked a match, so fill from its Wikipedia page.
   let chosen: { id: string; label: string; description: string } | null = null;
   let chosenUrl: string | null = null;
+  let ext: Ext = {};
   if (input.pick && typeof input.pick === "object") {
     const pk = input.pick as Record<string, unknown>;
     chosen = { id: String(pk.id || "").slice(0, 20), label: String(pk.label || "").slice(0, 200), description: String(pk.description || "").slice(0, 300) };
-    chosenUrl = await wikipediaUrlFor(chosen.id);
+    ext = await entityLinks(chosen.id);
+    chosenUrl = ext.wikipedia || null;
     if (!input.url && chosenUrl) input.url = chosenUrl;
   }
   const u = input.url ? safeUrl(input.url) : null;
   if (input.url && !u) return json({ error: "The link must be a public https:// address." }, 400);
   if (!u && !typedTitleRaw) return json({ error: "Add a link or a title first." }, 400);
 
-  const link = u ? await readLink(u) : { note: "No link was given; work from the title alone." };
+  // Movies and shows: Wikipedia / IMDb / Letterboxd links, plus ratings and facts from OMDb.
+  if (!chosen && u) { const qid = await entityIdFor(u); if (qid) ext = await entityLinks(qid); }
+  const omdb = await omdbFor(ext.imdbId);
+
+  const link: Record<string, unknown> = u ? await readLink(u) : { note: "No link was given; work from the title alone." };
+  if (omdb) link.omdbFacts = omdb.facts;
   const typedTitle = String(input.title || "").slice(0, 200);
   const why = String(input.why || "").slice(0, 400);
   const guess = String(input.category || "other");
@@ -209,7 +268,7 @@ Deno.serve(async (req) => {
     ...Object.entries(CATEGORIES).map(([k, v]) => `- ${k}: ${v}`),
     "",
     "Rules:",
-    "- Prefer facts from the link data; add what you reliably know about the item. Use null when unsure. Never invent numbers.",
+    "- Prefer facts from the link data (omdbFacts is the most reliable for films and shows); add what you reliably know about the item. Use null when unsure. Never invent numbers.",
     "- For a YouTube or Vimeo link pick 'video' unless it is clearly a music video (music) or a podcast episode (podcast); creator is the channel.",
     "- For articles, use approxWordCount for wordCount and readingTime = wordCount / 230, rounded.",
     "- genre/topic: 1 to 3 words, several separated by '/'. language: the language's English name. priceLevel/priceRange: Free, $, $$, $$$ or $$$$.",
@@ -234,7 +293,8 @@ Deno.serve(async (req) => {
     const start = text.indexOf("{"), end = text.lastIndexOf("}");
     const parsed = start >= 0 && end > start ? JSON.parse(text.slice(start, end + 1)) : null;
     if (!parsed || typeof parsed !== "object") return json({ error: "Auto-fill came back garbled. Try again.", link }, 502);
-    return json({ ...parsed, link, url: chosenUrl });
+    const { imdbId: _id, ...links } = ext;
+    return json({ ...parsed, link, url: chosenUrl, links, ratings: omdb?.ratings || null });
   } catch (e) {
     console.error(e);
     if (e instanceof Anthropic.RateLimitError) return json({ error: "Too many auto-fills right now. Try again in a minute.", link }, 429);

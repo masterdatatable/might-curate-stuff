@@ -22,6 +22,7 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 - Category is guessed instantly from the link/title, then AI fills details. AI-filled details are marked ✨ and stay editable.
 - Pasted links with tracking tags or redirect wrappers get a warning and a "Remove tracking" button (`cleanLink`). Never strip silently.
 - Pasting a link that's already been shared shows "Already shared by … · View it" (`checkDuplicate`); it doesn't block.
+- Films and shows: auto-fill also returns `links` (Wikipedia, IMDb from Wikidata P345, Letterboxd from P6127) and, if the `OMDB_API_KEY` secret is set, `ratings` (IMDb, Rotten Tomatoes, Metacritic) plus an `on` date. They're stored in `details.links` / `details.ratings` (checked by `cleanExt`) and shown under the details as a snapshot ("ratings as of …"). Letterboxd ratings are deliberately not fetched: there's no public API and their terms don't allow scraping.
 - Square thumbnail on every card: `details.thumb` (auto-fill's `link.image`), else the YouTube thumbnail, else the category's line icon (`CAT_ICONS`).
 
 **Reactions and conversation**

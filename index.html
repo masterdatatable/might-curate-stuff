@@ -281,6 +281,12 @@ a.chip { text-decoration: none; color: inherit; }
 .pick-list button { text-align: left; white-space: normal; border-radius: 10px; justify-content: flex-start; }
 .pick-list button b { font-weight: 600; }
 .pick-list button span { color: var(--muted); }
+.ext { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ext .rt { font-size: 0.8125rem; border-radius: 6px; padding: 2px 8px; background: #000; font-variant-numeric: tabular-nums; }
+.ext .rt b { font-weight: 700; }
+.ext a { font-size: 0.8125rem; color: var(--accent); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; }
+.ext a:hover { border-color: var(--accent); }
+.ext .when-note { font-size: 0.75rem; color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: color-mix(in oklab, var(--accent) 35%, var(--line)); } }
 </style>
@@ -571,6 +577,34 @@ function fmtVal(f, v) {
   return f.unit ? v + " " + f.unit : String(v);
 }
 
+/* ---------- Film and show links + ratings (from auto-fill: Wikidata + OMDb) ---------- */
+const EXT_HOSTS = { wikipedia: /^https:\/\/en\.wikipedia\.org\//, imdb: /^https:\/\/www\.imdb\.com\/title\/tt\d+\/$/, letterboxd: /^https:\/\/letterboxd\.com\/film\/[a-z0-9-]+\/$/ };
+function cleanExt(links, ratings) {
+  const L = {}, R = {};
+  for (const [k, re] of Object.entries(EXT_HOSTS)) if (typeof links?.[k] === "string" && re.test(links[k])) L[k] = links[k];
+  const ok = v => typeof v === "string" && /^[0-9.,%/ ]{1,10}$/.test(v);
+  if (ok(ratings?.imdb)) R.imdb = ratings.imdb;
+  if (ok(ratings?.rottenTomatoes)) R.rottenTomatoes = ratings.rottenTomatoes;
+  if (ok(ratings?.metacritic)) R.metacritic = ratings.metacritic.replace(/\/100$/, "");
+  if (Object.keys(R).length && typeof ratings?.on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(ratings.on)) R.on = ratings.on;
+  const hasL = Object.keys(L).length, hasR = Object.keys(R).filter(k => k !== "on").length;
+  return hasL || hasR ? { links: hasL ? L : null, ratings: hasR ? R : null } : null;
+}
+function extEl(p) {
+  const ext = cleanExt(p.details?.links, p.details?.ratings);
+  if (!ext) return null;
+  const r = ext.ratings || {}, l = ext.links || {};
+  const when = r.on ? new Date(r.on + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
+  const kids = [];
+  if (r.imdb) kids.push(h("span", { class: "rt", title: "IMDb rating when shared" + (when ? " (" + when + ")" : "") }, "imdb ", h("b", null, r.imdb), "/10"));
+  if (r.rottenTomatoes) kids.push(h("span", { class: "rt", title: "Rotten Tomatoes when shared" }, "rotten tomatoes ", h("b", null, r.rottenTomatoes)));
+  if (r.metacritic) kids.push(h("span", { class: "rt", title: "Metacritic when shared" }, "metacritic ", h("b", null, r.metacritic)));
+  for (const [k, label] of [["wikipedia", "wikipedia"], ["imdb", "imdb"], ["letterboxd", "letterboxd"]])
+    if (l[k]) kids.push(h("a", { href: l[k], target: "_blank", rel: "noopener noreferrer" }, label + " ↗"));
+  if (when && (r.imdb || r.rottenTomatoes || r.metacritic)) kids.push(h("span", { class: "when-note" }, "ratings as of " + when));
+  return h("div", { class: "ext" }, ...kids);
+}
+
 /* ---------- Thumbnails ---------- */
 function youtubeId(url) {
   try {
@@ -724,7 +758,7 @@ function postMatchesBase(p) {
   if (filt.onlyNew && !isNewPost(p)) return false;
   if (filt.onlySaved && !state.saves.has(p.id)) return false;
   if (filt.q) {
-    const hay = [p.title, p.why, personName(p.by), CAT[p.category]?.label, ...Object.entries(p.details || {}).filter(([k]) => k !== "thumb").map(([, v]) => v), ...p.comments.map(c => c.text)].join(" ").toLowerCase();
+    const hay = [p.title, p.why, personName(p.by), CAT[p.category]?.label, ...Object.entries(p.details || {}).filter(([k, v]) => k !== "thumb" && (typeof v === "string" || typeof v === "number")).map(([, v]) => v), ...p.comments.map(c => c.text)].join(" ").toLowerCase();
     if (!filt.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w))) return false;
   }
   return true;
@@ -1116,6 +1150,7 @@ function cardEl(p) {
     p.why ? h("p", { class: "why" }, p.why) : null,
     p.question ? h("p", { class: "think" }, h("span", { class: "think-lbl" }, "something to think about"), p.question) : null,
     dets.length ? h("div", { class: "details" }, dets) : null,
+    extEl(p),
     h("div", { class: "actions" },
       h("button", { class: "react love", type: "button", "aria-pressed": String(liked), onclick: () => toggle(p.likes, "like"), "aria-label": "Love, " + p.likes.length + " hearts" }, h("span", { class: "heart" }, liked ? "♥" : "♡"), " " + p.likes.length),
       h("button", { class: "react", type: "button", "aria-pressed": String(tried), onclick: () => toggle(p.tried, "tried"), "aria-label": "I tried it, " + p.tried.length + " people tried" }, "✅ Tried " + p.tried.length),
@@ -1450,11 +1485,12 @@ function copyTopBtn() {
 
 // "What's new": a plain summary of what people can do here. Update it with every change and bump GUIDE_VERSION
 // (not shown to anyone) so the ✦ appears for people who haven't seen the latest version.
-const GUIDE_VERSION = "11";
+const GUIDE_VERSION = "12";
 const GUIDE = [
   ["share something", [
     "Paste a link to an article, video essay, podcast, book or anything else, and add a line on why it's worth someone's time.",
     "Movies and TV shows don't need a link: type the title, tap auto-fill, and pick the right one if a few share the name.",
+    "Films and shows get Wikipedia, IMDb and Letterboxd links, plus their IMDb and Rotten Tomatoes ratings.",
     "✨ Auto-fill reads the link and fills in the title, picture and details for you.",
     "Add an optional question for people to think about.",
     "You'll get a heads-up if a link has tracking tags, or if someone's already shared it.",
@@ -1603,7 +1639,8 @@ readShareTarget();
 let editing = null;      // post being edited, or null for new
 let catTouched = false;  // user picked a category by hand
 let draftRating = 0;
-let draftThumb = null;   // image found by auto-fill (YouTube thumbnails are worked out from the link instead)
+let draftThumb = null;
+let draftExt = null;     // { links: {wikipedia, imdb, letterboxd}, ratings: {imdb, rottenTomatoes, metacritic, on} } for films and shows   // image found by auto-fill (YouTube thumbnails are worked out from the link instead)
 function renderThumbEdit() {
   const box = $("thumbEdit");
   const url = $("fUrl").value.trim();
@@ -1662,6 +1699,7 @@ function openEditor(post) {
   aiFields = new Set(post?.aiFields || []);
   draftRating = post?.rating || 0;
   draftThumb = isSafeUrl(post?.details?.thumb) ? post.details.thumb : null;
+  draftExt = post?.details?.links || post?.details?.ratings ? { links: post.details.links || null, ratings: post.details.ratings || null } : null;
   $("edTitle").textContent = post ? "Edit your post" : "Share something";
   $("edSave").textContent = post ? "Save changes" : "Share it";
   $("fUrl").value = post?.url || "";
@@ -1760,6 +1798,8 @@ async function runAutofill(opts = {}) {
     const img = res.link && typeof res.link.image === "string" ? res.link.image : null;
     if (isSafeUrl(img) && !youtubeId($("fUrl").value)) draftThumb = img.slice(0, 1000);
     renderThumbEdit();
+    const ext = cleanExt(res.links, res.ratings);
+    if (ext) draftExt = ext;
     $("catHint").textContent = "Set by auto-fill. Change it if it's wrong.";
     setAiStatus(filled ? "Filled " + filled + " detail" + (filled > 1 ? "s" : "") + ". Items marked ✨ came from AI, so double-check them." : "Got the basics, but no details it was sure about. Add them by hand if you like.");
   } catch (e) {
@@ -1777,6 +1817,8 @@ async function savePick(e) {
   if (url && !isSafeUrl(url)) { $("edErr").textContent = "Links need to start with https://"; $("fUrl").focus(); return; }
   const details = readDetFields();
   if (isSafeUrl(draftThumb)) details.thumb = draftThumb;
+  if (draftExt?.links) details.links = draftExt.links;
+  if (draftExt?.ratings) details.ratings = draftExt.ratings;
   const row = { title: title.slice(0, 120), why: why.slice(0, 600), url: url || null, category: $("fCat").value, rating: draftRating || null, details, ai_fields: [...aiFields].filter(k => k in details) };
   if (state.v3) row.question = $("fQuestion").value.trim().slice(0, 300) || null;
   $("edSave").disabled = true;
