@@ -41,6 +41,7 @@
   --accent-soft: #2C3220;
   --mark: #E4DDB5;
   --danger: #F2958C;
+  --up: #9ED8A8;
   --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --font-label: "Playfair Display", Georgia, "Times New Roman", serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -253,6 +254,32 @@ a.chip { text-decoration: none; color: inherit; }
 .roundup { width: 100%; min-height: 200px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; color: var(--ink); font: 0.875rem/1.5 var(--font-body); }
 .danger-zone { padding: 14px; border: 1px solid color-mix(in oklab, var(--danger) 50%, var(--line)); border-radius: var(--r); display: grid; gap: 8px; }
 .danger-zone p { margin: 0; color: var(--muted); font-size: 0.875rem; }
+.topweek { margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); display: grid; gap: 10px; }
+.topweek .tw-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.topweek h2 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em; font-size: 1.2rem; margin: 0; }
+.topweek .tw-head a { color: var(--accent); font-size: 0.875rem; text-decoration: none; }
+.toplist { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.toprow { display: grid; grid-template-columns: 1.6rem 44px 1fr; gap: 10px; align-items: center; color: inherit; text-decoration: none; min-width: 0; }
+.toprow .rank { font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+.toprow .thumb { width: 44px; height: 44px; border-radius: 8px; }
+.toprow .tt { min-width: 0; display: grid; gap: 1px; }
+.toprow .tt b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toprow .tt span { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.toprow:hover .tt b { text-decoration: underline; text-underline-offset: 3px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.kpi { padding: 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); display: grid; gap: 2px; }
+.kpi .kl { font-size: 0.8125rem; color: var(--muted); }
+.kpi .kv { font-family: var(--font-display); font-weight: 700; font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi .kd { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.kpi .kd.up { color: var(--up); }
+.meters { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.meter { display: grid; grid-template-columns: minmax(90px, 32%) 1fr auto; gap: 10px; align-items: center; }
+.meter .mn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meter .mt { display: block; height: 8px; border-radius: 999px; background: color-mix(in oklab, var(--accent) 16%, var(--surface)); overflow: hidden; }
+.meter .mf { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.meter .mv { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.875rem; min-width: 5ch; text-align: right; }
+@media (max-width: 480px) { .meter { grid-template-columns: 1fr auto; } .meter .mt { grid-column: 1 / -1; grid-row: 2; } }
+.score-note { color: var(--muted); font-size: 0.8125rem; margin: 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: color-mix(in oklab, var(--accent) 35%, var(--line)); } }
 </style>
@@ -301,6 +328,7 @@ a.chip { text-decoration: none; color: inherit; }
 
   <div class="quick" id="quick"></div>
   <div class="colstrip" id="colStrip" hidden></div>
+  <section class="topweek" id="topWeek" hidden aria-labelledby="twTitle"></section>
   <div class="cats" id="cats" role="group" aria-label="Categories"></div>
   <div class="filters" id="filters" hidden></div>
 
@@ -314,7 +342,7 @@ a.chip { text-decoration: none; color: inherit; }
   <section class="single" id="postView" hidden></section>
   <section class="profile" id="colView" hidden></section>
   <section class="profile" id="pageView" hidden></section>
-  <p class="foot"><a href="#" id="aboutLink">About this group</a> · <a href="privacy.html">Privacy</a><span id="ownerLinkWrap" hidden> · <a href="#owner">Owner tools</a></span></p>
+  <p class="foot"><a href="#" id="aboutLink">About this group</a> · <a href="#stats">How are we doing?</a> · <a href="privacy.html">Privacy</a><span id="ownerLinkWrap" hidden> · <a href="#owner">Owner tools</a></span></p>
 </main>
 
 <dialog id="welcome" aria-labelledby="wTitle">
@@ -428,7 +456,7 @@ async function loadAll() {
   if (!sb) { notice("Couldn't load the site's database library. Check your connection and refresh."); return; }
   const me = state.me;
   const [picks, profiles] = await Promise.all([
-    sb.from("picks").select("*, reactions(user_id, kind), comments(*)").order("created_at", { ascending: false }),
+    sb.from("picks").select("*, reactions(user_id, kind, created_at), comments(*)").order("created_at", { ascending: false }),
     sb.from("profiles").select("*"),
   ]);
   // These need supabase/003_more_features.sql; if it hasn't been run, the features simply stay off.
@@ -460,6 +488,7 @@ async function loadAll() {
     rating: r.rating || 0, why: r.why, details: r.details || {}, aiFields: r.ai_fields || [], question: r.question || "", hidden: !!r.hidden,
     likes: (r.reactions || []).filter(x => x.kind === "like").map(x => x.user_id),
     tried: (r.reactions || []).filter(x => x.kind === "tried").map(x => x.user_id),
+    reacts: (r.reactions || []).map(x => ({ by: x.user_id, kind: x.kind, at: Date.parse(x.created_at) || 0 })),
     comments: (r.comments || []).map(c => ({ id: c.id, by: c.user_id, text: c.text, at: Date.parse(c.created_at), parentId: c.parent_id || null, edited: !!c.edited_at })).sort((a, b) => a.at - b.at),
   }));
   state.loaded = true;
@@ -740,7 +769,7 @@ function routeCollection() {
 function render() {
   renderViewer();
   const pid = routeProfile(), postId = routePost(), colId = routeCollection();
-  const page = location.hash === "#activity" ? "activity" : location.hash === "#owner" ? "owner" : null;
+  const page = { "#activity": "activity", "#owner": "owner", "#stats": "stats" }[location.hash] || null;
   const other = !!(pid || postId || colId || page);
   $("homeView").hidden = other;
   $("profileView").hidden = !pid;
@@ -754,8 +783,10 @@ function render() {
   if (colId) { renderCollection(colId); return; }
   if (page === "activity") { renderActivity(); return; }
   if (page === "owner") { renderOwner(); return; }
+  if (page === "stats") { renderStats(); return; }
   renderHero();
   renderQuick();
+  renderTopWeek();
   renderCats(); renderFilters(); renderGrid();
 }
 
@@ -1352,14 +1383,116 @@ function renderActivity() {
   }
 }
 
+// Weekly top and "how are we doing?"
+// Score: ♥ = 1, ✅ tried = 2, 💬 comment = 2. The poster's own hearts, tries and comments don't count.
+const POINTS = { like: 1, tried: 2, comment: 2 };
+function scoreOf(p, from = 0, to = Infinity) {
+  const inWin = t => t >= from && t < to;
+  const likes = p.reacts.filter(r => r.kind === "like" && r.by !== p.by && inWin(r.at)).length;
+  const tried = p.reacts.filter(r => r.kind === "tried" && r.by !== p.by && inWin(r.at)).length;
+  const comments = p.comments.filter(c => c.by !== p.by && inWin(c.at)).length;
+  return { likes, tried, comments, total: likes * POINTS.like + tried * POINTS.tried + comments * POINTS.comment };
+}
+function scoreLine(sc) {
+  return [sc.likes ? "♥ " + sc.likes : "", sc.tried ? "✅ " + sc.tried : "", sc.comments ? "💬 " + sc.comments : ""].filter(Boolean).join(" · ");
+}
+function weekTop(n = 3) {
+  const since = Date.now() - 7 * DAY;
+  return state.posts.filter(p => p.createdAt >= since && !p.hidden)
+    .map(p => ({ p, sc: scoreOf(p) })).filter(x => x.sc.total > 0)
+    .sort((a, b) => b.sc.total - a.sc.total || b.p.createdAt - a.p.createdAt).slice(0, n);
+}
+function topRows(list) {
+  return h("ol", { class: "toplist" }, ...list.map(({ p, sc }, i) => h("li", null,
+    h("a", { class: "toprow", href: "#p-" + p.id },
+      h("span", { class: "rank", "aria-label": "Number " + (i + 1) }, String(i + 1)),
+      thumbEl(p),
+      h("span", { class: "tt" }, h("b", null, p.title), h("span", null, [scoreLine(sc), "shared by " + personName(p.by)].filter(Boolean).join(" · ")))))));
+}
+function renderTopWeek() {
+  const box = $("topWeek");
+  const top = weekTop(3);
+  box.hidden = !top.length;
+  if (!top.length) { box.replaceChildren(); return; }
+  box.replaceChildren(
+    h("div", { class: "tw-head" }, h("h2", { id: "twTitle" }, "this week's top"), h("a", { href: "#stats" }, "How are we doing? →")),
+    topRows(top));
+}
+
+function activityIn(from, to) {
+  const inWin = t => t >= from && t < to;
+  const posts = state.posts.filter(p => inWin(p.createdAt));
+  const reacts = state.posts.flatMap(p => p.reacts.filter(r => inWin(r.at)));
+  const comments = state.posts.flatMap(p => p.comments.filter(c => inWin(c.at)));
+  const active = new Set([...posts.map(p => p.by), ...reacts.map(r => r.by), ...comments.map(c => c.by)]);
+  const joined = Object.values(state.profiles).filter(pr => inWin(Date.parse(pr.created_at))).length;
+  return { posts, reacts, comments, active, joined,
+    likes: reacts.filter(r => r.kind === "like").length, tried: reacts.filter(r => r.kind === "tried").length };
+}
+function kpi(label, now, before) {
+  const diff = now - before;
+  const delta = diff === 0 ? "same as last week" : (diff > 0 ? "↑ " + diff : "↓ " + Math.abs(diff)) + " vs last week";
+  return h("div", { class: "kpi" }, h("span", { class: "kl" }, label), h("span", { class: "kv" }, String(now)), h("span", { class: "kd" + (diff > 0 ? " up" : "") }, delta));
+}
+function meterList(rows, unit, units) {
+  const max = Math.max(1, ...rows.map(r => r.value));
+  return h("ul", { class: "meters" }, ...rows.map(r => h("li", { class: "meter", title: r.name + ": " + r.value + " " + (r.value === 1 ? unit : units) },
+    h("a", { class: "mn plink", href: "#u-" + r.id }, r.name),
+    h("span", { class: "mt", "aria-hidden": "true" }, h("span", { class: "mf", style: "width:" + Math.round(r.value / max * 100) + "%" })),
+    h("span", { class: "mv" }, r.value + " " + (r.value === 1 ? unit : units)))));
+}
+function renderStats() {
+  const box = $("pageView");
+  const back = h("a", { class: "back", href: "#" }, "← All posts");
+  if (!state.loaded) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "Loading…"))); return; }
+  const now = Date.now();
+  const wk = activityIn(now - 7 * DAY, now + 1), prev = activityIn(now - 14 * DAY, now - 7 * DAY);
+  const name = id => state.profiles[id]?.name || "Someone";
+
+  const kpis = h("div", { class: "kpis" },
+    kpi("Posts shared", wk.posts.length, prev.posts.length),
+    kpi("Hearts given", wk.likes, prev.likes),
+    kpi("Things tried", wk.tried, prev.tried),
+    kpi("Comments", wk.comments.length, prev.comments.length),
+    kpi("Active members", wk.active.size, prev.active.size),
+    kpi("New members", wk.joined, prev.joined));
+
+  const top = weekTop(5);
+  const topSec = h("section", { class: "osec" }, h("h2", null, "this week's top"),
+    top.length ? topRows(top) : h("p", null, "No hearts, tries or comments on this week's posts yet."),
+    h("p", { class: "score-note" }, "Score: ♥ = 1 point, ✅ tried = 2, 💬 comment = 2. Your own hearts and comments on your post don't count."));
+
+  const count = (list, key) => { const m = new Map(); list.forEach(x => m.set(x[key], (m.get(x[key]) || 0) + 1)); return [...m.entries()].map(([id, value]) => ({ id, name: name(id), value })).sort((a, b) => b.value - a.value).slice(0, 5); };
+  const sharers = count(wk.posts, "by");
+  const engaged = count([...wk.reacts, ...wk.comments], "by");
+  const people = h("section", { class: "osec" }, h("h2", null, "who's sharing this week"),
+    sharers.length ? meterList(sharers, "post", "posts") : h("p", null, "Nobody's shared anything this week yet. Be the first?"));
+  const engagedSec = h("section", { class: "osec" }, h("h2", null, "who's reading and reacting"),
+    h("p", null, "Hearts, tries and comments given this week."),
+    engaged.length ? meterList(engaged, "action", "actions") : h("p", null, "No reactions yet this week."));
+
+  const discussed = state.posts.filter(p => !p.hidden && p.comments.length).sort((a, b) => b.comments.length - a.comments.length).slice(0, 3)
+    .map(p => ({ p, sc: scoreOf(p) }));
+  const discussedSec = h("section", { class: "osec" }, h("h2", null, "most discussed (all time)"),
+    discussed.length ? topRows(discussed) : h("p", null, "No conversations yet."));
+
+  const all = activityIn(0, Infinity);
+  const totals = h("section", { class: "osec" }, h("h2", null, "since the start"),
+    h("p", null, [Object.keys(state.profiles).length + " members", all.posts.length + " posts", all.likes + " hearts", all.tried + " tried", all.comments.length + " comments", state.collections.length + " collections"].join(" · ")));
+
+  box.replaceChildren(back, h("h1", { class: "pname" }, "how are we doing?"), h("p", { class: "psub", style: "margin:0" }, "The last 7 days, compared with the 7 days before."),
+    kpis, topSec, people, engagedSec, discussedSec, totals);
+}
+
 // Owner tools
 function roundupText(days = 7) {
   const since = Date.now() - days * DAY;
-  const posts = state.posts.filter(p => p.createdAt >= since && !p.hidden).sort((a, b) => a.createdAt - b.createdAt);
+  const posts = state.posts.filter(p => p.createdAt >= since && !p.hidden).sort((a, b) => scoreOf(b).total - scoreOf(a).total || a.createdAt - b.createdAt);
   if (!posts.length) return "";
   const lines = ["this week on might curate stuff ✨ (" + posts.length + " new)", ""];
   posts.forEach((p, i) => {
-    lines.push((i + 1) + ". " + p.title + " – " + (state.profiles[p.by]?.name || "someone"));
+    const sc = scoreOf(p);
+    lines.push((i === 0 && sc.total ? "🏆 " : (i + 1) + ". ") + p.title + " – " + (state.profiles[p.by]?.name || "someone") + (sc.total ? "  (" + scoreLine(sc) + ")" : ""));
     if (p.why) lines.push("   “" + p.why.slice(0, 140) + (p.why.length > 140 ? "…" : "") + "”");
     lines.push("   " + postLink(p), "");
   });

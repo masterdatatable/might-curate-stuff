@@ -41,6 +41,10 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 - Delete my account (non-owners) on your own profile, via the `delete_my_account()` database function.
 - Everyone edits/deletes only their own posts and comments; the owner can delete anything and hide posts (`picks.hidden`).
 
+**Weekly top and stats**
+- Score = ♥ 1 + ✅ tried 2 + 💬 comment 2, counting only other people's reactions (`scoreOf`). "This week's top" (3 posts shared in the last 7 days with score > 0) sits on the home page; the weekly roundup is ordered by score with 🏆 for the top post.
+- `#stats` "How are we doing?" (footer link, public): the last 7 days compared with the 7 before (posts, hearts, tried, comments, active members, new members), the top 5, who's sharing, who's reading and reacting, most discussed, and totals since the start. Number tiles and meter lists, no time charts yet (too little history).
+
 **Owner tools** (`#owner`, footer link for the owner): members list, a weekly roundup (copy or open in WhatsApp), hidden posts, and a JSON backup download.
 
 **Getting the word out**
