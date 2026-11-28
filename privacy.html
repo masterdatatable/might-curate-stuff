@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · might curate stuff idk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
+<style>
+:root { --bg: #0B0B0A; --band: #363D27; --ink: #F3F3EF; --muted: #A7AAB8; --accent: #C8CCEA; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 "Inter", system-ui, sans-serif; }
+header { background: var(--band); padding: 16px max(16px, env(safe-area-inset-left, 0px)); }
+header a { color: var(--ink); font-family: "Anton", Impact, sans-serif; font-size: 1.5rem; text-transform: uppercase; text-decoration: none; letter-spacing: 0.02em; }
+main { max-width: 680px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-left, 0px)) 64px; }
+h1 { font-family: "Anton", Impact, sans-serif; font-weight: 400; text-transform: uppercase; font-size: 2rem; margin: 0 0 4px; }
+h2 { font-size: 1.05rem; margin: 28px 0 6px; }
+p, li { color: var(--ink); }
+.muted { color: var(--muted); }
+a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header><a href="./">might curate stuff idk</a></header>
+<main>
+  <h1>Privacy</h1>
+  <p class="muted">Last updated 28 November 2026</p>
+
+  <p>might curate stuff idk is a small, non-commercial website where a group of friends share recommendations. This page explains what it stores and why.</p>
+
+  <h2>What we store</h2>
+  <ul>
+    <li><strong>Your Google name and profile photo</strong>, so people know who posted what. They come from Google when you sign in.</li>
+    <li><strong>Your Google email address</strong>, kept by the sign-in system to recognise your account. It is never shown on the site.</li>
+    <li><strong>What you post</strong>: recommendations, ratings, likes, "I tried it" marks and comments.</li>
+  </ul>
+
+  <h2>Who can see it</h2>
+  <p>Anyone with the site's link can read the posts, comments, names and profile photos. Your email address is not shown to anyone.</p>
+
+  <h2>Services we use</h2>
+  <ul>
+    <li><strong>Supabase</strong> stores the data and handles sign-in.</li>
+    <li><strong>GitHub Pages</strong> hosts the website.</li>
+    <li><strong>Anthropic (Claude)</strong>: when you use auto-fill, the link, title and note you typed are sent to Claude to fill in details.</li>
+  </ul>
+  <p>We don't sell data, show ads, or use tracking cookies. The only thing kept in your browser is your sign-in session.</p>
+
+  <h2>Deleting your data</h2>
+  <p>You can delete your own posts and comments at any time. To have your account removed completely, ask the site owner, and everything linked to it will be deleted.</p>
+
+  <p><a href="./">← Back to the site</a></p>
+</main>
+</body>
+</html>
