@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Might Curate Stuff</title>
+<meta name="description" content="Interesting posts, video essays and articles that expand how we think, shared by friends.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="might curate stuff idk">
+<meta property="og:title" content="might curate stuff idk">
+<meta property="og:description" content="things that expand how we think: posts, video essays and articles, shared by friends.">
+<meta property="og:url" content="https://masterdatatable.github.io/might-curate-stuff/">
+<meta property="og:image" content="https://masterdatatable.github.io/might-curate-stuff/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#363D27">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -186,6 +197,11 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
 .welcome ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .welcome li { padding: 10px 12px; border-radius: 10px; background: var(--sunk); }
 .welcome li b { color: var(--ink); }
+.share-panel { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px; border-radius: 10px; background: var(--sunk); }
+.share-panel .lbl { font-size: 0.8125rem; color: var(--muted); margin-right: 4px; }
+.meta a.when { color: inherit; text-decoration: none; }
+.meta a.when:hover { text-decoration: underline; text-underline-offset: 3px; }
+.single { margin-top: 18px; display: grid; gap: 14px; max-width: 640px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: color-mix(in oklab, var(--accent) 35%, var(--line)); } }
 </style>
@@ -242,6 +258,7 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
   <section class="grid" id="grid" aria-live="polite"></section>
   </div>
   <section class="profile" id="profileView" hidden></section>
+  <section class="single" id="postView" hidden></section>
   <p class="foot"><a href="#" id="aboutLink">About this group</a> · <a href="privacy.html">Privacy</a></p>
 </main>
 
@@ -577,15 +594,64 @@ function activeFilterCount() {
 }
 
 /* ---------- Rendering ---------- */
+function routePost() {
+  const m = location.hash.match(/^#p-([0-9a-f-]{36})$/i);
+  return m ? m[1].toLowerCase() : null;
+}
 function render() {
   renderViewer();
-  const pid = routeProfile();
-  $("homeView").hidden = !!pid;
+  const pid = routeProfile(), postId = routePost();
+  $("homeView").hidden = !!(pid || postId);
   $("profileView").hidden = !pid;
+  $("postView").hidden = !postId;
   $("addBtn").hidden = !!pid && pid !== state.me;
+  if (postId) { renderPostView(postId); return; }
   if (pid) { renderProfile(pid); return; }
   renderHero();
   renderCats(); renderFilters(); renderGrid();
+}
+
+/* ---------- Sharing posts (WhatsApp and everything else) ---------- */
+const SITE_URL = "https://masterdatatable.github.io/might-curate-stuff/";
+let sharingId = null;
+const postLink = p => SITE_URL + "#p-" + p.id;
+function shareMessage(p) {
+  const who = state.profiles[p.by]?.name || "a friend";
+  return [p.title, p.why ? "“" + p.why + "” – " + who : "", isSafeUrl(p.url) ? p.url : "", "", "via might curate stuff: " + postLink(p)].filter((x, i) => x || i === 3).join("\n");
+}
+async function sharePost(p) {
+  // Phones: open the built-in share sheet (WhatsApp, Telegram, Messages, Instagram…).
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  if (coarse && navigator.share) {
+    try { await navigator.share({ title: p.title, text: shareMessage(p) }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  sharingId = sharingId === p.id ? null : p.id;
+  render();
+}
+function sharePanel(p) {
+  const msg = encodeURIComponent(shareMessage(p));
+  const copyBtn = h("button", { class: "btn", type: "button", onclick: async () => {
+    try { await navigator.clipboard.writeText(postLink(p)); copyBtn.textContent = "Copied ✓"; }
+    catch (e) { copyBtn.textContent = postLink(p); }
+  } }, "Copy link");
+  return h("div", { class: "share-panel" },
+    h("span", { class: "lbl" }, "Share to"),
+    h("a", { class: "btn", href: "https://wa.me/?text=" + msg, target: "_blank", rel: "noopener noreferrer" }, "WhatsApp"),
+    h("a", { class: "btn", href: "https://t.me/share/url?url=" + encodeURIComponent(postLink(p)) + "&text=" + encodeURIComponent(p.title), target: "_blank", rel: "noopener noreferrer" }, "Telegram"),
+    h("a", { class: "btn", href: "mailto:?subject=" + encodeURIComponent(p.title) + "&body=" + msg }, "Email"),
+    copyBtn,
+    navigator.share ? h("button", { class: "btn", type: "button", onclick: () => navigator.share({ title: p.title, text: shareMessage(p) }).catch(() => {}) }, "More…") : null,
+    h("button", { class: "btn ghost", type: "button", onclick: () => { sharingId = null; render(); } }, "Close"));
+}
+function renderPostView(id) {
+  const box = $("postView");
+  const back = h("a", { class: "back", href: "#" }, "← All posts");
+  if (!state.loaded) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "Loading…"))); return; }
+  const p = state.posts.find(x => x.id === id);
+  if (!p) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "This post isn't here"), h("p", null, "It may have been deleted by the person who shared it."))); return; }
+  openComments.add(p.id);
+  box.replaceChildren(back, cardEl(p));
 }
 
 /* ---------- Home intro + first-time welcome ---------- */
@@ -718,7 +784,7 @@ function renderProfile(id) {
   }
   box.replaceChildren(back, head, tabs, body);
 }
-window.addEventListener("hashchange", () => { editingName = false; nameErr = ""; profileTab = "picks"; pendingDelete = null; render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { sharingId = null; editingName = false; nameErr = ""; profileTab = "picks"; pendingDelete = null; render(); window.scrollTo(0, 0); });
 
 function renderViewer() {
   const box = $("account");
@@ -831,16 +897,18 @@ function cardEl(p) {
   const card = h("article", { class: "card" },
     h("div", { class: "row" }, h("span", { class: "cat-tag", style: "--c:" + c.c }, c.label), starsEl(p.rating)),
     h("h3", null, titleNode),
-    h("div", { class: "meta" }, h("b", null, profileLink(p.by)), " · " + ago(p.createdAt)),
+    h("div", { class: "meta" }, h("b", null, profileLink(p.by)), " · ", h("a", { class: "when", href: "#p-" + p.id, title: "Open this post" }, ago(p.createdAt))),
     p.why ? h("p", { class: "why" }, p.why) : null,
     dets.length ? h("div", { class: "details" }, dets) : null,
     h("div", { class: "actions" },
       h("button", { class: "react", type: "button", "aria-pressed": String(liked), onclick: () => toggle(p.likes, "like"), "aria-label": "Like, " + p.likes.length + " likes" }, "👍 " + p.likes.length),
       h("button", { class: "react", type: "button", "aria-pressed": String(tried), onclick: () => toggle(p.tried, "tried"), "aria-label": "I tried it, " + p.tried.length + " people tried" }, "✅ Tried " + p.tried.length),
       h("button", { class: "react", type: "button", "aria-expanded": String(open), onclick: () => { open ? openComments.delete(p.id) : openComments.add(p.id); render(); } }, "💬 " + p.comments.length),
+      h("button", { class: "react", type: "button", "aria-expanded": String(sharingId === p.id), onclick: () => sharePost(p) }, "↗ Share"),
       h("span", { class: "spacer" }), ...manage),
   );
   if (p.tried.length) card.querySelector(".meta").append(" · tried by " + p.tried.map(personName).join(", "));
+  if (sharingId === p.id) card.append(sharePanel(p));
   if (open) card.append(commentsEl(p));
   return card;
 }

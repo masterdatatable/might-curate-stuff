@@ -24,6 +24,9 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 - Everyone edits/deletes only their own posts and comments; the owner can delete anything.
 - Profiles: `#u-<user id>` shows a person's page (name, stats, tabs for Picks / Tried / Liked / Comments). Anyone can view; people can change only their own display name (`supabase/002_profile_names.sql`).
 - Home page has an intro ("things that expand how we think") with sign-in, **Join the WhatsApp group** (`WHATSAPP_URL` in `index.html`) and Copy group link. Signed-in members can hide it; the footer's "About this group" brings it back.
+- Every post has a **share** button: on phones it opens the system share sheet (WhatsApp etc.); otherwise a panel with WhatsApp (`wa.me`), Telegram, email, copy link. The message is title, “why” – poster, original link, and the post's own page `#p-<id>`.
+- `#p-<id>` shows a single post with comments open; the time on each card links there.
+- Link previews: Open Graph tags in `index.html` point to `og.png` (made from `tools/og-image.html`). Hash links share one preview, because the hash never reaches the server.
 - First sign-in (profile younger than 3 days, not yet seen on this device) shows a welcome dialog: the group's three ideas, a display-name box, and "Share something" / "Start reading".
 - Category order puts the group's main formats first: Article, Video, Podcast, Book, then the rest.
 - Browsing should be open to anyone with the link; posting/reacting requires Google sign-in (Stage 2).
