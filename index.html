@@ -106,6 +106,15 @@ a.btn { color: var(--ink); text-decoration: none; }
 @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
 .card { background: radial-gradient(120% 70% at 50% -10%, rgba(200, 204, 234, 0.10), transparent 60%), var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 10px; min-width: 0; }
 .card .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.card-top { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.card-top > a { flex: none; text-decoration: none; color: inherit; border-radius: 10px; }
+.card-head { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.thumb { flex: none; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid var(--line); display: grid; place-items: center; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb.ph { --c: var(--muted); background: radial-gradient(90% 90% at 30% 20%, color-mix(in oklab, var(--c) 45%, #000), #000); font-family: var(--font-display); font-weight: 800; font-size: 2.4rem; letter-spacing: -0.04em; color: color-mix(in oklab, var(--c) 35%, white); }
+@media (max-width: 380px) { .thumb { width: 68px; height: 68px; } .thumb.ph { font-size: 2rem; } }
+.thumb-edit { display: flex; gap: 10px; align-items: center; font-size: 0.8125rem; color: var(--muted); }
+.thumb-edit .thumb { width: 56px; height: 56px; }
 .cat-tag { --c: var(--muted); display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-label); font-style: italic; font-size: 0.8125rem; font-weight: 700; text-transform: lowercase; letter-spacing: 0; color: var(--ink); background: #000; border-radius: 3px; padding: 3px 8px 4px; }
 .cat-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: color-mix(in oklab, var(--c) 70%, white); }
 .stars { color: var(--mark); letter-spacing: 1px; font-size: 0.9rem; white-space: nowrap; }
@@ -296,6 +305,7 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
       <label for="fTitle">Title</label>
       <input id="fTitle" type="text" placeholder="e.g. The case for slowing down" autocomplete="off">
     </div>
+    <div class="thumb-edit" id="thumbEdit" hidden></div>
     <div class="ai-row" id="aiRow">
       <button class="btn primary" type="button" id="aiBtn">✨ Auto-fill details</button>
       <span class="status" id="aiStatus">Paste a link, then auto-fill.</span>
@@ -457,6 +467,32 @@ function fmtVal(f, v) {
   return f.unit ? v + " " + f.unit : String(v);
 }
 
+/* ---------- Thumbnails ---------- */
+function youtubeId(url) {
+  try {
+    const u = new URL(url), host = u.hostname.replace(/^www\.|^m\./, "");
+    let id = null;
+    if (host === "youtu.be") id = u.pathname.slice(1).split("/")[0];
+    else if (/(^|\.)youtube(-nocookie)?\.com$/.test(host)) id = u.searchParams.get("v") || (u.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/?#]+)/) || [])[1];
+    return id && /^[\w-]{6,20}$/.test(id) ? id : null;
+  } catch (e) { return null; }
+}
+function thumbUrl(url, details) {
+  const saved = details?.thumb;
+  if (isSafeUrl(saved)) return saved;
+  const yt = youtubeId(url);
+  return yt ? "https://i.ytimg.com/vi/" + yt + "/hqdefault.jpg" : null;
+}
+function thumbEl(p) {
+  const c = CAT[p.category] || CAT.other;
+  const ph = () => h("div", { class: "thumb ph", style: "--c:" + c.c, "aria-hidden": "true" }, ((p.title || "?").trim().match(/[\p{L}\p{N}]/u) || ["?"])[0].toLowerCase());
+  const src = thumbUrl(p.url, p.details);
+  if (!src) return ph();
+  const box = h("div", { class: "thumb" });
+  box.append(h("img", { src, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: () => box.replaceWith(ph()) }));
+  return box;
+}
+
 /* ---------- Tracking-link cleaner ---------- */
 // Query parameters that only exist to track who shared or clicked a link.
 const TRACK_EXACT = new Set(["fbclid", "gclid", "gclsrc", "dclid", "gbraid", "wbraid", "msclkid", "yclid", "ttclid", "twclid", "li_fat_id",
@@ -520,6 +556,7 @@ function updateTrackWarn() {
       box.classList.add("ok");
       box.replaceChildren(h("span", { class: "msg" }, "Tracking removed. This is the clean link now."));
       updateGuess();
+      renderThumbEdit();
     } }, "Remove tracking"));
   box.hidden = false;
 }
@@ -558,7 +595,7 @@ function postMatchesBase(p) {
   if (filt.notTriedByMe && p.tried.includes(me)) return false;
   if (filt.triedByFriends && !p.tried.some(u => u !== me)) return false;
   if (filt.q) {
-    const hay = [p.title, p.why, personName(p.by), CAT[p.category]?.label, ...Object.values(p.details || {}), ...p.comments.map(c => c.text)].join(" ").toLowerCase();
+    const hay = [p.title, p.why, personName(p.by), CAT[p.category]?.label, ...Object.entries(p.details || {}).filter(([k]) => k !== "thumb").map(([, v]) => v), ...p.comments.map(c => c.text)].join(" ").toLowerCase();
     if (!filt.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w))) return false;
   }
   return true;
@@ -895,9 +932,12 @@ function cardEl(p) {
   }
 
   const card = h("article", { class: "card" },
-    h("div", { class: "row" }, h("span", { class: "cat-tag", style: "--c:" + c.c }, c.label), starsEl(p.rating)),
-    h("h3", null, titleNode),
-    h("div", { class: "meta" }, h("b", null, profileLink(p.by)), " · ", h("a", { class: "when", href: "#p-" + p.id, title: "Open this post" }, ago(p.createdAt))),
+    h("div", { class: "card-top" },
+      isSafeUrl(p.url) ? h("a", { href: p.url.trim(), target: "_blank", rel: "noopener noreferrer", tabindex: "-1", "aria-hidden": "true" }, thumbEl(p)) : thumbEl(p),
+      h("div", { class: "card-head" },
+        h("div", { class: "row" }, h("span", { class: "cat-tag", style: "--c:" + c.c }, c.label), starsEl(p.rating)),
+        h("h3", null, titleNode),
+        h("div", { class: "meta" }, h("b", null, profileLink(p.by)), " · ", h("a", { class: "when", href: "#p-" + p.id, title: "Open this post" }, ago(p.createdAt))))),
     p.why ? h("p", { class: "why" }, p.why) : null,
     dets.length ? h("div", { class: "details" }, dets) : null,
     h("div", { class: "actions" },
@@ -957,6 +997,18 @@ function clearAll() {
 let editing = null;      // post being edited, or null for new
 let catTouched = false;  // user picked a category by hand
 let draftRating = 0;
+let draftThumb = null;   // image found by auto-fill (YouTube thumbnails are worked out from the link instead)
+function renderThumbEdit() {
+  const box = $("thumbEdit");
+  const url = $("fUrl").value.trim();
+  const src = isSafeUrl(draftThumb) ? draftThumb : thumbUrl(url, null);
+  if (!src) { box.hidden = true; box.replaceChildren(); return; }
+  const frame = h("div", { class: "thumb" });
+  frame.append(h("img", { src, alt: "", referrerpolicy: "no-referrer", onerror: () => { box.hidden = true; } }));
+  box.replaceChildren(frame, h("span", null, draftThumb ? "Picture from the link" : "Picture from the video"),
+    draftThumb ? h("button", { class: "btn ghost", type: "button", onclick: () => { draftThumb = null; renderThumbEdit(); } }, "Remove") : null);
+  box.hidden = false;
+}
 let aiFields = new Set();
 let aiCtl = null;
 
@@ -1002,10 +1054,12 @@ function openEditor(post) {
   catTouched = !!post;
   aiFields = new Set(post?.aiFields || []);
   draftRating = post?.rating || 0;
+  draftThumb = isSafeUrl(post?.details?.thumb) ? post.details.thumb : null;
   $("edTitle").textContent = post ? "Edit your post" : "Share something";
   $("edSave").textContent = post ? "Save changes" : "Share it";
   $("fUrl").value = post?.url || "";
   updateTrackWarn();
+  renderThumbEdit();
   $("fTitle").value = post?.title || "";
   $("fWhy").value = post?.why || "";
   $("fCat").value = post?.category || "other";
@@ -1062,6 +1116,9 @@ async function runAutofill() {
     }
     if (typeof res.title === "string" && res.title.trim() && !$("fTitle").value.trim()) $("fTitle").value = res.title.trim().slice(0, 120);
     renderDetFields(merged);
+    const img = res.link && typeof res.link.image === "string" ? res.link.image : null;
+    if (isSafeUrl(img) && !youtubeId($("fUrl").value)) draftThumb = img.slice(0, 1000);
+    renderThumbEdit();
     $("catHint").textContent = "Set by auto-fill. Change it if it's wrong.";
     setAiStatus(filled ? "Filled " + filled + " detail" + (filled > 1 ? "s" : "") + ". Items marked ✨ came from AI, so double-check them." : "Got the basics, but no details it was sure about. Add them by hand if you like.");
   } catch (e) {
@@ -1078,6 +1135,7 @@ async function savePick(e) {
   if (!url) { $("edErr").textContent = "Add a link so people can find it."; $("fUrl").focus(); return; }
   if (!isSafeUrl(url)) { $("edErr").textContent = "Links need to start with https://"; $("fUrl").focus(); return; }
   const details = readDetFields();
+  if (isSafeUrl(draftThumb)) details.thumb = draftThumb;
   const row = { title: title.slice(0, 120), why: why.slice(0, 600), url, category: $("fCat").value, rating: draftRating || null, details, ai_fields: [...aiFields].filter(k => k in details) };
   $("edSave").disabled = true;
   const { error } = editing ? await sb.from("picks").update(row).eq("id", editing.id) : await sb.from("picks").insert(row);
@@ -1094,7 +1152,7 @@ $("fCat").replaceChildren(...CATS.map(c => h("option", { value: c.id }, c.label)
 $("fCat").addEventListener("change", () => { catTouched = true; const kept = readDetFields(); renderDetFields(kept); $("catHint").textContent = ""; });
 let guessTimer; const debGuess = () => { clearTimeout(guessTimer); guessTimer = setTimeout(updateGuess, 250); };
 $("fUrl").addEventListener("input", debGuess);
-let trackTimer; $("fUrl").addEventListener("input", () => { clearTimeout(trackTimer); trackTimer = setTimeout(updateTrackWarn, 250); });
+let trackTimer; $("fUrl").addEventListener("input", () => { clearTimeout(trackTimer); trackTimer = setTimeout(() => { updateTrackWarn(); renderThumbEdit(); }, 250); });
 $("fTitle").addEventListener("input", debGuess);
 $("aiBtn").addEventListener("click", runAutofill);
 $("edForm").addEventListener("submit", savePick);

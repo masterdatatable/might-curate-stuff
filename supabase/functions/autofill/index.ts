@@ -2,6 +2,7 @@
 // 1. Reads the link: YouTube/Vimeo via their free oEmbed lookups, other pages via their <title>/meta tags
 //    (and, for articles, a word count).
 // 2. Asks Claude Haiku to pick the category and fill in the details.
+// 3. Returns the page's preview picture (link.image) for the post's square thumbnail.
 // Only signed-in people can call it (the function checks their login itself), so strangers can't spend your AI budget.
 // Needs one secret: ANTHROPIC_API_KEY (Dashboard -> Edge Functions -> Secrets).
 // Deploy with "Verify JWT" turned OFF: this project uses Supabase's newer signing keys, so the login check happens in this code instead.
@@ -97,6 +98,7 @@ async function readLink(u: URL) {
         info.title = o.title;
         info.channel = o.author_name;
         if (o.duration) info.lengthMinutes = Math.round(Number(o.duration) / 60);
+        if (typeof o.thumbnail_url === "string" && o.thumbnail_url.startsWith("https://")) info.image = o.thumbnail_url;
       } catch { /* ignore */ }
     }
     return info;
@@ -110,6 +112,11 @@ async function readLink(u: URL) {
   info.description = meta(html, "og:description") || meta(html, "description");
   info.type = meta(html, "og:type");
   info.author = meta(html, "author") || meta(html, "article:author");
+  // The page's preview picture (what WhatsApp shows), used as the post's thumbnail.
+  const img = meta(html, "og:image:secure_url") || meta(html, "og:image") || meta(html, "twitter:image") || meta(html, "twitter:image:src");
+  if (img) {
+    try { const abs = new URL(img, u.href); if (abs.protocol === "https:") info.image = abs.href.slice(0, 1000); } catch { /* ignore */ }
+  }
   // Rough word count of the main text (useful for articles).
   const body = (html.match(/<article[\s\S]*?<\/article>/i)?.[0] || html.match(/<body[\s\S]*<\/body>/i)?.[0] || "")
     .replace(/<(script|style|noscript|nav|header|footer|aside)[\s\S]*?<\/\1>/gi, " ")
