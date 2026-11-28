@@ -759,7 +759,7 @@ async function runAutofill() {
     if (aiCtl !== myRun) return;
     if (error) {
       let msg = "Auto-fill isn't switched on yet, so fill in the details by hand.";
-      try { const body = await error.context?.json?.(); if (body?.error) msg = body.error; } catch (e2) {}
+      try { const body = await error.context?.json?.(); if (body?.error || body?.message) msg = body.error || ("Auto-fill problem: " + body.message); } catch (e2) {}
       if (error.name === "FunctionsFetchError") msg = "Couldn't reach auto-fill. Check your connection and try again.";
       setAiStatus(msg); return;
     }
