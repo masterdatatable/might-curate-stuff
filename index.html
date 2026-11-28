@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Might Curate Stuff</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Playfair+Display:wght@700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: olive header band, black stage, cards lit like the reference photo; one dark look on purpose. */
+:root {
+  --bg: #0B0B0A;
+  --surface: #1B1F14;
+  --sunk: #262C1C;
+  --band: #363D27;
+  --ink: #F3F3EF;
+  --muted: #A7AAB8;
+  --line: #3A4129;
+  --accent: #C8CCEA;
+  --accent-ink: #0B0B0A;
+  --accent-soft: #2C3220;
+  --mark: #E4DDB5;
+  --danger: #F2958C;
+  --font-display: "Anton", "Impact", "Arial Narrow", sans-serif;
+  --font-label: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r: 12px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--band); }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--band); border-bottom: 1px solid #000; }
+header.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-block: 12px; }
+.brand { font-family: var(--font-display); font-weight: 400; font-size: 1.7rem; letter-spacing: 0.02em; line-height: 1.1; margin: 0; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+.brand .idk { font-family: var(--font-label); font-weight: 800; font-size: 0.55em; letter-spacing: 0.04em; background: #000; color: var(--ink); padding: 3px 7px 4px; border-radius: 3px; }
+.viewer { display: flex; align-items: center; gap: 8px; color: #C9CCD6; font-size: 0.875rem; margin-left: auto; }
+.viewer select { background: #000; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; color: var(--ink); font-weight: 600; }
+@media (max-width: 560px) {
+  header.top #addBtn { order: 2; margin-left: auto; }
+  header.top .viewer { order: 3; width: 100%; margin-left: 0; justify-content: space-between; }
+  header.top .viewer select { flex: 1; max-width: 220px; }
+}
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 14px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover { background: #E3E6F7; border-color: #E3E6F7; }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); padding-inline: 8px; }
+.btn.ghost:hover { color: var(--ink); }
+.btn.danger { color: var(--danger); }
+.btn:disabled { opacity: 0.55; cursor: default; }
+
+.demo-note { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 16px; padding: 10px 14px; border-radius: var(--r); background: var(--accent-soft); border: 1px solid var(--line); font-size: 0.875rem; }
+.demo-note strong { font-weight: 600; }
+.demo-note .grow { flex: 1 1 260px; min-width: 0; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+.search { flex: 1 1 240px; min-width: 0; position: relative; }
+.search input { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px 9px 36px; }
+.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.toolbar select { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; }
+.count-badge { background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 0 7px; font-size: 0.75rem; font-weight: 600; }
+
+.cats { display: flex; gap: 8px; overflow-x: auto; padding-block: 14px 4px; scrollbar-width: thin; }
+.chip { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 0.875rem; display: inline-flex; align-items: center; gap: 6px; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--muted)); }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.chip[aria-pressed="true"] .dot { box-shadow: 0 0 0 2px var(--bg); }
+.chip .n { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] .n { color: inherit; opacity: 0.7; }
+
+.filters { margin-top: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); display: grid; gap: 14px; }
+.fgroup { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; align-items: start; }
+.fgroup > .lbl { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding-top: 6px; }
+.fgroup > .opts { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.fgroup select { background: var(--sunk); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: 0.875rem; }
+@media (max-width: 560px) { .fgroup { grid-template-columns: 1fr; } .fgroup > .lbl { padding-top: 0; } }
+
+.resultbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 18px; color: var(--muted); font-size: 0.875rem; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-block: 12px 48px; align-items: start; }
+@media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+.card { background: radial-gradient(120% 70% at 50% -10%, rgba(200, 204, 234, 0.10), transparent 60%), var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 10px; min-width: 0; }
+.card .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.cat-tag { --c: var(--muted); display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-label); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink); background: #000; border-radius: 3px; padding: 3px 8px 4px; }
+.cat-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: color-mix(in oklab, var(--c) 70%, white); }
+.stars { color: var(--mark); letter-spacing: 1px; font-size: 0.9rem; white-space: nowrap; }
+.stars .off { color: var(--line); }
+.card h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.45rem; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1.15; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+.card h3 a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.card h3 a:hover { text-decoration-color: var(--accent); }
+.meta { font-size: 0.8125rem; color: var(--muted); }
+.meta b { color: var(--ink); font-weight: 600; }
+.why { margin: 0; padding-left: 12px; border-left: 2px solid var(--accent); overflow-wrap: anywhere; }
+.details { display: flex; flex-wrap: wrap; gap: 6px; }
+.det { font-size: 0.8125rem; background: var(--sunk); border-radius: 6px; padding: 2px 8px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.det .k { color: var(--muted); }
+.det.ai::after { content: " ✨"; font-size: 0.75rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
+.react { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 10px; cursor: pointer; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.react[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.actions .spacer { flex: 1; }
+.comments { display: grid; gap: 8px; }
+.comment { font-size: 0.875rem; background: var(--sunk); border-radius: 8px; padding: 6px 10px; display: flex; gap: 8px; align-items: start; }
+.comment p { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.comment .who { font-weight: 600; }
+.comment form, form.cform { display: flex; gap: 6px; }
+form.cform input { flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
+.confirm { display: inline-flex; gap: 6px; align-items: center; font-size: 0.8125rem; }
+
+.empty { text-align: center; padding: 48px 16px; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r); }
+.empty h2 { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; color: var(--ink); margin: 0 0 6px; }
+
+dialog { border: 1px solid var(--line); border-radius: 16px; padding: 0; width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--surface); color: var(--ink); }
+dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+.dlg { display: grid; gap: 14px; padding: 20px; }
+.dlg h2 { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; margin: 0; font-size: 1.6rem; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label, .field .lbl { font-size: 0.8125rem; font-weight: 600; }
+.field .hint { font-size: 0.75rem; color: var(--muted); }
+.field input, .field select, .field textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.field textarea { min-height: 72px; resize: vertical; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .two { grid-template-columns: 1fr; } }
+.ai-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--band); }
+.ai-row .status { font-size: 0.8125rem; flex: 1 1 200px; min-width: 0; }
+.det-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.det-fields .field.ai label::after { content: " ✨ auto-filled"; font-weight: 400; color: var(--muted); }
+.rate { display: flex; gap: 2px; align-items: center; }
+.rate button { background: none; border: none; font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--line); padding: 2px; }
+.rate button.on { color: var(--mark); }
+.rate .clear { font-size: 0.8125rem; color: var(--muted); margin-left: 6px; }
+.err { color: var(--danger); font-size: 0.8125rem; min-height: 1em; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: color-mix(in oklab, var(--accent) 35%, var(--line)); } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1 class="brand">might curate stuff <span class="idk">idk</span></h1>
+    <div class="viewer">
+      <label for="viewer">Viewing as</label>
+      <select id="viewer"></select>
+    </div>
+    <button class="btn primary" id="addBtn" type="button">+ Add a pick</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="demo-note">
+    <span class="grow"><strong>Stage 1 demo.</strong> Priya, Alex, Sam and Jordan are pretend friends with example posts. Everything you add is saved only in this browser.</span>
+    <span id="resetWrap"></span>
+  </div>
+
+  <div class="toolbar">
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <label class="sr" for="q">Search picks</label>
+      <input id="q" type="search" placeholder="Search titles, notes, people, details">
+    </div>
+    <label class="sr" for="sort">Sort</label>
+    <select id="sort">
+      <option value="newest">Newest</option>
+      <option value="oldest">Oldest</option>
+      <option value="liked">Most liked</option>
+      <option value="tried">Most tried</option>
+      <option value="rated">Highest rated</option>
+      <option value="comments">Most comments</option>
+      <option value="shortest">Shortest first</option>
+      <option value="longest">Longest first</option>
+    </select>
+    <button class="btn" id="filterToggle" type="button" aria-expanded="false" aria-controls="filters">Filters <span class="count-badge" id="fcount" hidden></span></button>
+  </div>
+
+  <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+  <div class="filters" id="filters" hidden></div>
+
+  <div class="resultbar">
+    <span id="resultCount"></span>
+    <button class="btn ghost" id="clearAll" type="button" hidden>Clear all filters</button>
+  </div>
+  <section class="grid" id="grid" aria-live="polite"></section>
+</main>
+
+<dialog id="editor" aria-labelledby="edTitle">
+  <form class="dlg" id="edForm" novalidate>
+    <h2 id="edTitle">Add a pick</h2>
+    <div class="field">
+      <label for="fUrl">Link</label>
+      <input id="fUrl" type="url" placeholder="https://… (YouTube, IMDb, Goodreads, Spotify, Google Maps, an article…)" required autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="fTitle">Title</label>
+      <input id="fTitle" type="text" placeholder="e.g. Past Lives" autocomplete="off">
+    </div>
+    <div class="ai-row" id="aiRow">
+      <button class="btn primary" type="button" id="aiBtn">✨ Auto-fill details</button>
+      <span class="status" id="aiStatus">Paste a link or type a title, then auto-fill.</span>
+    </div>
+    <div class="two">
+      <div class="field">
+        <label for="fCat">Category</label>
+        <select id="fCat"></select>
+        <span class="hint" id="catHint"></span>
+      </div>
+      <div class="field">
+        <span class="lbl" id="rateLbl">Your rating <span class="hint">(optional)</span></span>
+        <div class="rate" id="fRate" role="group" aria-labelledby="rateLbl"></div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="fWhy">Why you recommend it</label>
+      <textarea id="fWhy" placeholder="One or two sentences for your friends"></textarea>
+    </div>
+    <div class="det-fields" id="detFields"></div>
+    <div class="err" id="edErr" role="alert"></div>
+    <div class="dlg-actions">
+      <button class="btn" type="button" id="edCancel">Cancel</button>
+      <button class="btn primary" type="submit" id="edSave">Save pick</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+"use strict";
+
+/* ---------- Static config ---------- */
+const PEOPLE = [
+  { id: "you", name: "You (owner)" },
+  { id: "priya", name: "Priya" },
+  { id: "alex", name: "Alex" },
+  { id: "sam", name: "Sam" },
+  { id: "jordan", name: "Jordan" },
+];
+const F = (k, label, type = "text", unit = "") => ({ k, label, type, unit });
+const CATS = [
+  { id: "movie", label: "Movie", c: "#C2410C", fields: [F("genre","Genre"), F("runtime","Runtime","num","min"), F("language","Language"), F("year","Year","num"), F("director","Director")] },
+  { id: "tv", label: "TV Show", c: "#7C3AED", fields: [F("genre","Genre"), F("seasons","Seasons","num"), F("episodes","Episodes","num"), F("episodeLength","Episode length","num","min"), F("language","Language"), F("year","Year","num"), F("whereToWatch","Where to watch")] },
+  { id: "book", label: "Book", c: "#0369A1", fields: [F("genre","Genre"), F("author","Author"), F("pages","Pages","num"), F("year","Year","num")] },
+  { id: "article", label: "Article", c: "#4D7C0F", fields: [F("genre","Topic"), F("wordCount","Word count","num"), F("readingTime","Reading time","num","min"), F("source","Source"), F("author","Author")] },
+  { id: "music", label: "Music", c: "#DB2777", fields: [F("artist","Artist"), F("genre","Genre"), F("language","Language"), F("format","Album or single")] },
+  { id: "podcast", label: "Podcast", c: "#9333EA", fields: [F("host","Host"), F("genre","Genre"), F("episodeLength","Episode length","num","min"), F("language","Language")] },
+  { id: "place", label: "Place", c: "#0F766E", fields: [F("city","City"), F("type","Type"), F("priceLevel","Price level")] },
+  { id: "food", label: "Food", c: "#B45309", fields: [F("city","City"), F("type","Type"), F("cuisine","Cuisine"), F("priceLevel","Price level")] },
+  { id: "product", label: "Product", c: "#475569", fields: [F("brand","Brand"), F("type","Type"), F("priceRange","Price range")] },
+  { id: "video", label: "Video", c: "#E11D48", fields: [F("creator","Channel"), F("genre","Topic"), F("length","Length","num","min"), F("language","Language")] },
+  { id: "app", label: "App / Game", c: "#2563EB", fields: [F("platform","Platform"), F("genre","Genre"), F("pricing","Free or paid")] },
+  { id: "other", label: "Other", c: "#6B7280", fields: [] },
+];
+const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
+const STORE_KEY = "friendpicks.stage1.v1";
+const DAY = 86400000;
+
+/* ---------- Sample data (pretend friends) ---------- */
+function seedPosts() {
+  const now = Date.now();
+  const S = (id, by, daysAgo, category, title, url, rating, why, details, likes, tried, comments = [], aiFields = []) => ({
+    id, by, createdAt: now - daysAgo * DAY, category, title, url, rating, why, details, likes, tried, aiFields,
+    comments: comments.map(([cby, text], i) => ({ id: id + "c" + i, by: cby, text, at: now - daysAgo * DAY + (i + 1) * 3600000 })),
+  });
+  return [
+    S("s1","priya",2,"movie","Past Lives","https://letterboxd.com/film/past-lives/",5,"Quiet, devastating, and somehow hopeful. Watch it with someone you've known forever.",{genre:"Drama/Romance",runtime:106,language:"Korean/English",year:2023,director:"Celine Song"},["alex","sam","you"],["sam"],[["sam","The bar scene. That's all I'll say."]]),
+    S("s2","alex",4,"tv","Severance","https://www.imdb.com/find/?q=Severance",5,"Best mystery-box show in years. Don't read anything about it before you start.",{genre:"Sci-fi/Thriller",seasons:2,episodes:19,episodeLength:50,language:"English",year:2022,whereToWatch:"Apple TV+"},["priya","jordan"],["priya","jordan","you"],[["jordan","Season 2 finale broke me"],["priya","Waffle party!!"]]),
+    S("s3","sam",6,"book","Project Hail Mary","https://www.goodreads.com/search?q=project+hail+mary",5,"Funniest science-heavy book I've read. The audiobook is great too.",{genre:"Sci-fi",author:"Andy Weir",pages:476,year:2021},["you","alex","priya","jordan"],["alex"]),
+    S("s4","you",1,"article","How to Do Great Work","https://paulgraham.com/greatwork.html",4,"Long, but I keep coming back to the section on curiosity.",{genre:"Careers/Creativity",wordCount:11000,readingTime:48,source:"paulgraham.com",author:"Paul Graham"},["sam"],[],[],["wordCount","readingTime"]),
+    S("s5","jordan",9,"music","Random Access Memories","https://open.spotify.com/search/Random%20Access%20Memories",4,"Put it on for a long drive and play it start to finish.",{artist:"Daft Punk",genre:"Electronic/Disco",language:"English",format:"Album"},["priya"],["priya","sam"]),
+    S("s6","alex",12,"podcast","Hardcore History","https://open.spotify.com/search/Hardcore%20History",5,"Each episode is basically an audiobook. Start with Blueprint for Armageddon.",{host:"Dan Carlin",genre:"History",episodeLength:300,language:"English"},["sam","you"],["sam"],[["you","Five hours an episode?! Okay, I'm in."]]),
+    S("s7","priya",15,"place","Golden Gate Park","https://www.google.com/maps/search/Golden+Gate+Park",4,"Rent a bike and ride all the way out to Ocean Beach.",{city:"San Francisco",type:"Park",priceLevel:"Free"},["jordan"],["jordan","alex"]),
+    S("s8","sam",3,"food","Tartine Bakery","https://www.google.com/maps/search/Tartine+Bakery+San+Francisco",5,"Get the morning bun. Go early, the line is real.",{city:"San Francisco",type:"Bakery",cuisine:"Pastries",priceLevel:"$$"},["priya","you","alex"],["priya"]),
+    S("s9","jordan",20,"product","Kindle Paperwhite","https://www.amazon.com/s?k=kindle+paperwhite",4,"Waterproof, so I finally read in the bath.",{brand:"Amazon",type:"E-reader",priceRange:"$$"},["sam"],[]),
+    S("s10","you",8,"app","Stardew Valley","https://store.steampowered.com/app/413150/Stardew_Valley/",5,"Cozy, endless, and great in co-op with friends.",{platform:"PC/Switch/Mobile",genre:"Farming sim",pricing:"Paid"},["alex","priya","sam"],["alex","priya"],[["alex","Farm night this Friday?"]]),
+    S("s11","sam",25,"movie","Spirited Away","https://letterboxd.com/film/spirited-away/",5,"Rewatched it as an adult and caught so much I missed as a kid.",{genre:"Animation/Fantasy",runtime:125,language:"Japanese",year:2001,director:"Hayao Miyazaki"},["priya","jordan","you","alex"],["priya","jordan","you"]),
+    S("s12","priya",30,"tv","Fleabag","https://www.imdb.com/find/?q=Fleabag",5,"Twelve perfect episodes. You can finish it in a weekend.",{genre:"Comedy/Drama",seasons:2,episodes:12,episodeLength:27,language:"English",year:2016,whereToWatch:"Prime Video"},["sam","alex"],["sam","alex","jordan"]),
+    S("s13","jordan",5,"book","Atomic Habits","https://www.goodreads.com/search?q=atomic+habits",3,"A bit repetitive, but the habit-stacking idea actually stuck with me.",{genre:"Self-help",author:"James Clear",pages:320,year:2018},["you"],["you","priya"],[["priya","Agree on repetitive. Chapter 1 is the whole book."]]),
+    S("s14","alex",7,"food","Joe's Pizza","https://www.google.com/maps/search/Joe%27s+Pizza+New+York",4,"The classic New York slice. Fold it.",{city:"New York",type:"Pizzeria",cuisine:"Pizza",priceLevel:"$"},["jordan","sam"],["jordan"]),
+    S("s15","priya",0.3,"music","Espresso","https://open.spotify.com/search/Espresso%20Sabrina%20Carpenter",3,"Will be stuck in your head for a week. You've been warned.",{artist:"Sabrina Carpenter",genre:"Pop",language:"English",format:"Single"},["jordan","alex"],["jordan","alex","sam"]),
+    S("s16","sam",1.5,"video","Kurzgesagt: The Immune System Explained","https://www.youtube.com/results?search_query=kurzgesagt+immune+system+explained",5,"Best 7 minutes of biology you'll ever watch. The animation is gorgeous.",{creator:"Kurzgesagt",genre:"Science",length:7,language:"English"},["priya","you"],["priya"]),
+  ];
+}
+
+/* ---------- State + storage (browser only, may be unavailable) ---------- */
+let state = load();
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && Array.isArray(s.posts)) {
+        if ((s.seedV || 1) < 2) {   // keep the viewer's own posts; add links + the video example to the samples
+          const fresh = seedPosts();
+          for (const f of fresh) { const p = s.posts.find(x => x.id === f.id); if (p && !p.url) p.url = f.url; }
+          if (!s.posts.some(x => x.id === "s16")) s.posts.push(fresh.find(x => x.id === "s16"));
+          s.seedV = 2;
+        }
+        return s;
+      }
+    }
+  } catch (e) {}
+  return { me: "you", posts: seedPosts(), seedV: 2 };
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+const filt = { q: "", cats: new Set(), poster: "", minRating: 0, hasLink: false, notTriedByMe: false, triedByFriends: false,
+  genres: new Set(), languages: new Set(), lengths: new Set(), cities: new Set(), prices: new Set(), platforms: new Set(), sort: "newest" };
+const openComments = new Set();
+let pendingDelete = null;
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "style") el.style.cssText = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+  return el;
+}
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const personName = id => id === state.me ? "You" : (id === "you" ? "Owner" : (PEOPLE.find(p => p.id === id)?.name || "Someone"));
+const isSafeUrl = u => typeof u === "string" && /^https:\/\//i.test(u.trim());
+function ago(t) {
+  const s = Math.max(1, (Date.now() - t) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  const d = Math.round(s / 86400);
+  if (d < 31) return d === 1 ? "yesterday" : d + " days ago";
+  return new Date(t).toLocaleDateString();
+}
+function parts(v) {
+  if (v == null || v === "") return [];
+  return String(v).split(/\s*(?:\/|,|&|\band\b)\s*/i).map(x => x.trim()).filter(Boolean)
+    .map(x => x.charAt(0).toUpperCase() + x.slice(1));
+}
+const price = p => p.details?.priceLevel || p.details?.priceRange || "";
+function lengthInfo(p) {
+  const d = p.details || {};
+  if (p.category === "book") {
+    const pg = Number(d.pages); if (!pg) return null;
+    return { mins: pg * 1.2, bucket: pg < 200 ? "short" : pg <= 400 ? "medium" : "long" };
+  }
+  let m = Number(p.category === "movie" ? d.runtime : (p.category === "tv" || p.category === "podcast") ? d.episodeLength : p.category === "article" ? (d.readingTime || (d.wordCount ? d.wordCount / 230 : 0)) : p.category === "video" ? d.length : 0);
+  if (!m) return null;
+  return { mins: m, bucket: m < 30 ? "short" : m <= 120 ? "medium" : "long" };
+}
+const LENGTH_LABEL = { short: "Short (under 30 min, under 200 pages)", medium: "Medium", long: "Long (2 h+, 400+ pages)" };
+function fmtVal(f, v) {
+  if (f.k === "wordCount") return Number(v).toLocaleString() + " words";
+  if (f.k === "readingTime") return v + " min read";
+  if (f.k === "runtime" && Number(v) >= 60) { const m = Number(v); return Math.floor(m / 60) + " h " + (m % 60 ? (m % 60) + " min" : ""); }
+  return f.unit ? v + " " + f.unit : String(v);
+}
+
+/* ---------- Smart category guessing (free, instant) ---------- */
+function guessCategory(url, title) {
+  const u = (url || "").toLowerCase(), t = (title || "").toLowerCase();
+  const has = (...xs) => xs.some(x => u.includes(x));
+  if (has("open.spotify.com/episode", "open.spotify.com/show", "podcasts.apple.com", "pocketcasts", "overcast.fm")) return "podcast";
+  if (has("open.spotify.com", "music.apple.com", "soundcloud.com", "bandcamp.com", "music.youtube.com", "tidal.com", "deezer.com")) return "music";
+  if (has("youtube.com", "youtu.be", "vimeo.com", "tiktok.com", "twitch.tv")) return /podcast/.test(t) ? "podcast" : "video";
+  if (has("letterboxd.com/film")) return "movie";
+  if (has("imdb.com", "rottentomatoes.com/m/")) return /season|series|episode/.test(t) ? "tv" : "movie";
+  if (has("rottentomatoes.com/tv", "tvmaze.com", "netflix.com", "hulu.com", "max.com", "disneyplus.com", "primevideo.com", "tv.apple.com")) return /movie|film/.test(t) ? "movie" : "tv";
+  if (has("goodreads.com", "openlibrary.org", "books.google", "bookshop.org", "storygraph")) return "book";
+  if (has("apps.apple.com", "play.google.com", "store.steampowered.com", "itch.io", "nintendo.com", "playstation.com", "xbox.com")) return "app";
+  if (has("google.com/maps", "maps.app.goo.gl", "goo.gl/maps", "maps.apple", "tripadvisor", "airbnb.com", "booking.com")) return /restaurant|café|cafe|bakery|pizza|bar|ramen|sushi|coffee|kitchen|bistro|diner/.test(t) ? "food" : "place";
+  if (has("yelp.com", "zomato.com", "opentable.com", "ubereats", "doordash", "resy.com")) return "food";
+  if (has("amazon.", "ebay.", "etsy.com", "bestbuy.com", "target.com", "walmart.com", "ikea.com")) return "product";
+  if (has("medium.com", "substack.com", "nytimes.com", "theatlantic.com", "newyorker.com", "wired.com", "theguardian.com", "bbc.", "paulgraham.com", "/blog", "/article", "/posts/", "/news/")) return "article";
+  if (/podcast/.test(t)) return "podcast";
+  if (/season \d|series|episode/.test(t)) return "tv";
+  if (/restaurant|café|cafe|bakery|pizza|ramen|sushi|coffee|diner|bistro|tacos?/.test(t)) return "food";
+  if (/park|museum|beach|hotel|trail|gallery|island|lake/.test(t)) return "place";
+  if (/\bapp\b|game/.test(t)) return "app";
+  if (/album|single|song|ep\b/.test(t)) return "music";
+  return null;
+}
+
+/* ---------- Filtering + sorting ---------- */
+function postMatchesBase(p) {
+  const me = state.me;
+  if (filt.poster && p.by !== filt.poster) return false;
+  if (filt.minRating && !(p.rating >= filt.minRating)) return false;
+  if (filt.hasLink && !isSafeUrl(p.url)) return false;
+  if (filt.notTriedByMe && p.tried.includes(me)) return false;
+  if (filt.triedByFriends && !p.tried.some(u => u !== me)) return false;
+  if (filt.q) {
+    const hay = [p.title, p.why, personName(p.by), CAT[p.category]?.label, ...Object.values(p.details || {}), ...p.comments.map(c => c.text)].join(" ").toLowerCase();
+    if (!filt.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w))) return false;
+  }
+  return true;
+}
+function matchFacets(p) {
+  const d = p.details || {};
+  const anyIn = (set, vals) => !set.size || vals.some(v => set.has(v));
+  if (!anyIn(filt.genres, parts(d.genre))) return false;
+  if (!anyIn(filt.languages, parts(d.language))) return false;
+  if (!anyIn(filt.cities, parts(d.city))) return false;
+  if (!anyIn(filt.prices, price(p) ? [price(p)] : [])) return false;
+  if (!anyIn(filt.platforms, parts(d.platform))) return false;
+  if (filt.lengths.size) { const L = lengthInfo(p); if (!L || !filt.lengths.has(L.bucket)) return false; }
+  return true;
+}
+function visiblePosts() {
+  let list = state.posts.filter(p => postMatchesBase(p) && (!filt.cats.size || filt.cats.has(p.category)) && matchFacets(p));
+  const by = {
+    newest: (a, b) => b.createdAt - a.createdAt,
+    oldest: (a, b) => a.createdAt - b.createdAt,
+    liked: (a, b) => b.likes.length - a.likes.length || b.createdAt - a.createdAt,
+    tried: (a, b) => b.tried.length - a.tried.length || b.createdAt - a.createdAt,
+    rated: (a, b) => (b.rating || 0) - (a.rating || 0) || b.createdAt - a.createdAt,
+    comments: (a, b) => b.comments.length - a.comments.length || b.createdAt - a.createdAt,
+    shortest: (a, b) => (lengthInfo(a)?.mins ?? 1e9) - (lengthInfo(b)?.mins ?? 1e9),
+    longest: (a, b) => (lengthInfo(b)?.mins ?? -1) - (lengthInfo(a)?.mins ?? -1),
+  }[filt.sort];
+  return list.sort(by);
+}
+function activeFilterCount() {
+  return filt.cats.size + (filt.poster ? 1 : 0) + (filt.minRating ? 1 : 0) + (filt.hasLink ? 1 : 0) + (filt.notTriedByMe ? 1 : 0) + (filt.triedByFriends ? 1 : 0)
+    + filt.genres.size + filt.languages.size + filt.lengths.size + filt.cities.size + filt.prices.size + filt.platforms.size + (filt.q ? 1 : 0);
+}
+
+/* ---------- Rendering ---------- */
+function render() { renderViewer(); renderCats(); renderFilters(); renderGrid(); }
+
+function renderViewer() {
+  const sel = $("viewer");
+  sel.replaceChildren(...PEOPLE.map(p => h("option", { value: p.id, selected: p.id === state.me }, p.name)));
+}
+
+function renderCats() {
+  const base = state.posts.filter(p => postMatchesBase(p) && matchFacets(p));
+  const counts = {}; base.forEach(p => counts[p.category] = (counts[p.category] || 0) + 1);
+  const allBtn = h("button", { class: "chip", type: "button", "aria-pressed": String(!filt.cats.size), onclick: () => { filt.cats.clear(); pruneFacets(); render(); } }, "All", h("span", { class: "n" }, base.length));
+  $("cats").replaceChildren(allBtn, ...CATS.filter(c => counts[c.id] || filt.cats.has(c.id)).map(c =>
+    h("button", { class: "chip", type: "button", style: "--c:" + c.c, "aria-pressed": String(filt.cats.has(c.id)),
+      onclick: () => { filt.cats.has(c.id) ? filt.cats.delete(c.id) : filt.cats.add(c.id); pruneFacets(); render(); } },
+      h("span", { class: "dot" }), c.label, h("span", { class: "n" }, counts[c.id] || 0))));
+}
+
+function facetValues() {
+  const scope = state.posts.filter(p => !filt.cats.size || filt.cats.has(p.category));
+  const collect = fn => { const m = new Map(); scope.forEach(p => fn(p).forEach(v => m.set(v, (m.get(v) || 0) + 1))); return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
+  const catsOn = filt.cats;
+  const place = [...catsOn].some(c => c === "place" || c === "food");
+  const priceOn = [...catsOn].some(c => c === "place" || c === "food" || c === "product");
+  return {
+    genres: collect(p => parts(p.details?.genre)),
+    languages: collect(p => parts(p.details?.language)),
+    lengths: collect(p => { const L = lengthInfo(p); return L ? [L.bucket] : []; }),
+    cities: place ? collect(p => parts(p.details?.city)) : [],
+    prices: priceOn ? collect(p => price(p) ? [price(p)] : []) : [],
+    platforms: catsOn.has("app") ? collect(p => p.category === "app" ? parts(p.details?.platform) : []) : [],
+  };
+}
+function pruneFacets() {
+  const fv = facetValues();
+  for (const key of ["genres", "languages", "lengths", "cities", "prices", "platforms"]) {
+    const ok = new Set(fv[key].map(([v]) => v));
+    for (const v of [...filt[key]]) if (!ok.has(v)) filt[key].delete(v);
+  }
+}
+
+function chipToggle(set, value, label, n) {
+  return h("button", { class: "chip", type: "button", "aria-pressed": String(set.has(value)), onclick: () => { set.has(value) ? set.delete(value) : set.add(value); render(); } },
+    label, n != null ? h("span", { class: "n" }, n) : null);
+}
+function boolChip(key, label) {
+  return h("button", { class: "chip", type: "button", "aria-pressed": String(filt[key]), onclick: () => { filt[key] = !filt[key]; render(); } }, label);
+}
+function group(label, ...opts) { return h("div", { class: "fgroup" }, h("span", { class: "lbl" }, label), h("div", { class: "opts" }, ...opts)); }
+
+function renderFilters() {
+  const fv = facetValues();
+  const posterSel = h("select", { "aria-label": "Posted by", onchange: e => { filt.poster = e.target.value; render(); } },
+    h("option", { value: "" }, "Anyone"), ...PEOPLE.map(p => h("option", { value: p.id, selected: filt.poster === p.id }, personName(p.id))));
+  const ratingOpts = [0, 3, 4, 5].map(r => h("button", { class: "chip", type: "button", "aria-pressed": String(filt.minRating === r), onclick: () => { filt.minRating = r; render(); } }, r ? "★ " + r + (r < 5 ? "+" : "") : "Any"));
+  const kids = [
+    group("Posted by", posterSel),
+    group("Rating", ...ratingOpts),
+    group("Show only", boolChip("notTriedByMe", "I haven't tried"), boolChip("triedByFriends", "Tried by friends")),
+  ];
+  if (fv.genres.length) kids.push(group("Genre", ...fv.genres.map(([v, n]) => chipToggle(filt.genres, v, v, n))));
+  if (fv.languages.length) kids.push(group("Language", ...fv.languages.map(([v, n]) => chipToggle(filt.languages, v, v, n))));
+  if (fv.lengths.length) kids.push(group("Length", ...["short", "medium", "long"].filter(b => fv.lengths.some(([v]) => v === b)).map(b => chipToggle(filt.lengths, b, LENGTH_LABEL[b], fv.lengths.find(([v]) => v === b)[1]))));
+  if (fv.cities.length) kids.push(group("City", ...fv.cities.map(([v, n]) => chipToggle(filt.cities, v, v, n))));
+  if (fv.prices.length) kids.push(group("Price", ...fv.prices.map(([v, n]) => chipToggle(filt.prices, v, v, n))));
+  if (fv.platforms.length) kids.push(group("Platform", ...fv.platforms.map(([v, n]) => chipToggle(filt.platforms, v, v, n))));
+  $("filters").replaceChildren(...kids);
+
+  const n = activeFilterCount() - filt.cats.size - (filt.q ? 1 : 0);
+  $("fcount").hidden = !n; $("fcount").textContent = n;
+  $("clearAll").hidden = !activeFilterCount();
+}
+
+function starsEl(r) {
+  if (!r) return null;
+  return h("span", { class: "stars", "aria-label": r + " out of 5 stars" }, "★".repeat(r), h("span", { class: "off" }, "★".repeat(5 - r)));
+}
+
+function cardEl(p) {
+  const c = CAT[p.category] || CAT.other;
+  const me = state.me;
+  const canEdit = p.by === me;
+  const canDelete = canEdit || me === "you";
+  const titleNode = isSafeUrl(p.url) ? h("a", { href: p.url.trim(), target: "_blank", rel: "noopener noreferrer" }, p.title) : p.title;
+  const dets = c.fields.filter(f => p.details?.[f.k] != null && p.details[f.k] !== "").map(f =>
+    h("span", { class: "det" + ((p.aiFields || []).includes(f.k) ? " ai" : ""), title: (p.aiFields || []).includes(f.k) ? "Auto-filled by AI, double-check it" : null },
+      h("span", { class: "k" }, f.label + " "), fmtVal(f, p.details[f.k])));
+  const liked = p.likes.includes(me), tried = p.tried.includes(me), open = openComments.has(p.id);
+  const toggle = (arr) => { const i = arr.indexOf(me); i >= 0 ? arr.splice(i, 1) : arr.push(me); save(); render(); };
+
+  let manage = [];
+  if (pendingDelete === p.id) {
+    manage = [h("span", { class: "confirm" }, "Delete this pick?",
+      h("button", { class: "btn danger", type: "button", onclick: () => { state.posts = state.posts.filter(x => x.id !== p.id); pendingDelete = null; save(); render(); } }, "Delete"),
+      h("button", { class: "btn ghost", type: "button", onclick: () => { pendingDelete = null; render(); } }, "Keep"))];
+  } else {
+    if (canEdit) manage.push(h("button", { class: "btn ghost", type: "button", onclick: () => openEditor(p) }, "Edit"));
+    if (canDelete) manage.push(h("button", { class: "btn ghost danger", type: "button", onclick: () => { pendingDelete = p.id; render(); } }, "Delete"));
+  }
+
+  const card = h("article", { class: "card" },
+    h("div", { class: "row" }, h("span", { class: "cat-tag", style: "--c:" + c.c }, c.label), starsEl(p.rating)),
+    h("h3", null, titleNode),
+    h("div", { class: "meta" }, h("b", null, personName(p.by)), " · " + ago(p.createdAt)),
+    p.why ? h("p", { class: "why" }, p.why) : null,
+    dets.length ? h("div", { class: "details" }, dets) : null,
+    h("div", { class: "actions" },
+      h("button", { class: "react", type: "button", "aria-pressed": String(liked), onclick: () => toggle(p.likes), "aria-label": "Like, " + p.likes.length + " likes" }, "👍 " + p.likes.length),
+      h("button", { class: "react", type: "button", "aria-pressed": String(tried), onclick: () => toggle(p.tried), "aria-label": "I tried it, " + p.tried.length + " people tried" }, "✅ Tried " + p.tried.length),
+      h("button", { class: "react", type: "button", "aria-expanded": String(open), onclick: () => { open ? openComments.delete(p.id) : openComments.add(p.id); render(); } }, "💬 " + p.comments.length),
+      h("span", { class: "spacer" }), ...manage),
+  );
+  if (p.tried.length) card.querySelector(".meta").append(" · tried by " + p.tried.map(personName).join(", "));
+  if (open) card.append(commentsEl(p));
+  return card;
+}
+
+function commentsEl(p) {
+  const me = state.me;
+  const list = p.comments.map(cm => h("div", { class: "comment" },
+    h("p", null, h("span", { class: "who" }, personName(cm.by) + ": "), cm.text),
+    (cm.by === me || me === "you") ? h("button", { class: "btn ghost danger", type: "button", "aria-label": "Delete comment", onclick: () => { p.comments = p.comments.filter(x => x.id !== cm.id); save(); render(); } }, "Delete") : null));
+  const inputId = "c-" + p.id;
+  const form = h("form", { class: "cform", onsubmit: e => {
+    e.preventDefault();
+    const inp = e.target.querySelector("input"); const text = inp.value.trim();
+    if (!text) return;
+    p.comments.push({ id: uid(), by: me, text: text.slice(0, 500), at: Date.now() }); save(); render();
+    requestAnimationFrame(() => $(inputId)?.focus());
+  } }, h("label", { class: "sr", for: inputId }, "Add a comment"), h("input", { id: inputId, type: "text", placeholder: "Add a comment…", maxlength: "500" }), h("button", { class: "btn", type: "submit" }, "Post"));
+  return h("div", { class: "comments" }, ...list, form);
+}
+
+function renderGrid() {
+  const list = visiblePosts();
+  $("resultCount").textContent = list.length + (list.length === 1 ? " pick" : " picks") + (activeFilterCount() ? " match your filters" : "");
+  if (!list.length) {
+    $("grid").replaceChildren(h("div", { class: "empty", style: "grid-column: 1 / -1" },
+      h("h2", null, state.posts.length ? "Nothing matches those filters" : "No picks yet"),
+      h("p", null, state.posts.length ? "Try removing a filter or two." : "Add the first thing you'd recommend to your friends."),
+      state.posts.length ? h("button", { class: "btn", type: "button", onclick: clearAll }, "Clear all filters") : h("button", { class: "btn primary", type: "button", onclick: () => openEditor(null) }, "+ Add a pick")));
+    return;
+  }
+  $("grid").replaceChildren(...list.map(cardEl));
+}
+
+function clearAll() {
+  filt.q = ""; $("q").value = ""; filt.cats.clear(); filt.poster = ""; filt.minRating = 0; filt.hasLink = filt.notTriedByMe = filt.triedByFriends = false;
+  ["genres", "languages", "lengths", "cities", "prices", "platforms"].forEach(k => filt[k].clear());
+  render();
+}
+
+/* ---------- Editor ---------- */
+let editing = null;      // post being edited, or null for new
+let catTouched = false;  // user picked a category by hand
+let draftRating = 0;
+let aiFields = new Set();
+let aiCtl = null;
+
+function renderRate() {
+  const box = $("fRate");
+  box.replaceChildren(...[1, 2, 3, 4, 5].map(n => h("button", { type: "button", class: n <= draftRating ? "on" : "", "aria-label": n + " star" + (n > 1 ? "s" : ""), "aria-pressed": String(n === draftRating), onclick: () => { draftRating = n; renderRate(); } }, "★")),
+    draftRating ? h("button", { type: "button", class: "clear", onclick: () => { draftRating = 0; renderRate(); } }, "No rating") : null);
+}
+
+function renderDetFields(values) {
+  const cat = CAT[$("fCat").value] || CAT.other;
+  $("detFields").replaceChildren(...cat.fields.map(f => {
+    const id = "d-" + f.k;
+    const v = values?.[f.k];
+    const input = h("input", { id, type: f.type === "num" ? "number" : "text", min: f.type === "num" ? "0" : null, inputmode: f.type === "num" ? "numeric" : null, value: v == null ? "" : String(v), "data-k": f.k });
+    input.addEventListener("input", () => { aiFields.delete(f.k); input.closest(".field").classList.remove("ai"); });
+    return h("div", { class: "field" + (aiFields.has(f.k) ? " ai" : "") }, h("label", { for: id }, f.label + (f.unit ? " (" + f.unit + ")" : "")), input);
+  }));
+}
+function readDetFields() {
+  const out = {};
+  $("detFields").querySelectorAll("input[data-k]").forEach(inp => {
+    const k = inp.dataset.k, v = inp.value.trim();
+    if (v === "") return;
+    out[k] = inp.type === "number" ? Number(v) : v;
+  });
+  return out;
+}
+
+function updateGuess() {
+  if (catTouched) return;
+  const g = guessCategory($("fUrl").value, $("fTitle").value);
+  if (g && g !== $("fCat").value) {
+    const kept = readDetFields();
+    $("fCat").value = g;
+    renderDetFields(kept);
+  }
+  $("catHint").textContent = g ? "Guessed from your " + ($("fUrl").value ? "link" : "title") + ". Change it if it's wrong." : "";
+}
+
+function openEditor(post) {
+  editing = post;
+  catTouched = !!post;
+  aiFields = new Set(post?.aiFields || []);
+  draftRating = post?.rating || 0;
+  $("edTitle").textContent = post ? "Edit your pick" : "Add a pick";
+  $("edSave").textContent = post ? "Save changes" : "Save pick";
+  $("fUrl").value = post?.url || "";
+  $("fTitle").value = post?.title || "";
+  $("fWhy").value = post?.why || "";
+  $("fCat").value = post?.category || "other";
+  $("catHint").textContent = "";
+  $("edErr").textContent = "";
+  setAiStatus(null);
+  renderRate();
+  renderDetFields(post?.details);
+  $("editor").showModal();
+  $(post ? "fWhy" : "fUrl").focus();
+}
+function closeEditor() { aiCtl?.abort(); $("editor").close(); }
+
+/* ---------- AI auto-fill via the viewer's Claude (sample capability) ---------- */
+let sampleFn = null, aiChecked = false;
+(async () => {
+  try { sampleFn = window.claude && typeof window.claude.use === "function" ? await window.claude.use("sample") : null; } catch (e) { sampleFn = null; }
+  aiChecked = true; setAiStatus(null);
+})();
+
+function setAiStatus(msg, busy) {
+  const btn = $("aiBtn");
+  if (aiChecked && !sampleFn) {
+    btn.hidden = true;
+    $("aiStatus").textContent = msg || "Auto-fill isn't available in this view. Fill in the details by hand.";
+    return;
+  }
+  btn.hidden = false;
+  btn.textContent = busy ? "Stop" : "✨ Auto-fill details";
+  btn.dataset.busy = busy ? "1" : "";
+  $("aiStatus").textContent = msg || (aiChecked ? "Paste the link and type the title, then auto-fill. Claude fills in what it knows; you can edit everything." : "Checking whether auto-fill is available…");
+}
+
+const ERR_COPY = {
+  not_granted: "Auto-fill needs your permission to use Claude. You can still fill in details by hand.",
+  sampling_disabled: "Claude isn't available on this account, so fill in details by hand.",
+  rate_limited: "Too many auto-fills just now. Wait a minute and try again.",
+  session_expired: "Your Claude session expired. Sign in again, then retry.",
+  refused: "Claude couldn't help with this one. Fill in the details by hand.",
+  invalid_json: "Claude's answer came back garbled. Try again.",
+  empty_completion: "Claude didn't find anything to fill in. Add more to the title and try again.",
+};
+
+function buildPrompt() {
+  const catLines = CATS.filter(c => c.fields.length).map(c => "- " + c.id + ": " + c.fields.map(f => f.k + (f.type === "num" ? " (number" + (f.unit ? ", " + f.unit : "") + ")" : "")).join(", ")).join("\n");
+  return [
+    "You help fill in details for one recommendation on a small friends' recommendation website.",
+    "",
+    "Title typed by the poster: " + ($("fTitle").value.trim() || "(none)"),
+    "Link: " + ($("fUrl").value.trim() || "(none)"),
+    "Poster's note: " + ($("fWhy").value.trim().slice(0, 400) || "(none)"),
+    "Current category guess: " + $("fCat").value,
+    "",
+    "Category ids and the detail fields each one uses:",
+    catLines,
+    "- other: (no fields)",
+    "",
+    "Rules:",
+    "- You cannot open the link. Use only the URL text, the title and what you reliably know. Video links (YouTube, Vimeo, TikTok) carry no title in the URL: rely on the typed title.",
+    "- Use null for any field you are not confident about. Never invent numbers.",
+    "- genre/topic: 1 to 3 words, separate several with \"/\". language: English name of the language.",
+    "- priceLevel / priceRange: one of Free, $, $$, $$$, $$$$.",
+    "- For articles, give wordCount and readingTime only if you actually know the piece.",
+    "- title: the proper, correctly capitalised title of the item.",
+    "",
+    'Reply with only JSON in this shape: {"category": "<one id>", "title": "<string>", "details": {"<field>": <value or null>}}',
+  ].join("\n");
+}
+
+async function runAutofill() {
+  if ($("aiBtn").dataset.busy) { aiCtl?.abort(); return; }
+  if (!$("fTitle").value.trim()) { setAiStatus("Add the title too. This demo can't open links, so Claude works from the title (and the link's text)."); $("fTitle").focus(); return; }
+  if (!sampleFn) return;
+  aiCtl = new AbortController();
+  setAiStatus("Thinking… (the first time, Claude may ask you to allow this page)", true);
+  try {
+    const res = await sampleFn.json(buildPrompt(), { modelTier: "quick", signal: aiCtl.signal });
+    if (!res || typeof res !== "object") throw { code: "invalid_json" };
+    const cat = CAT[res.category] ? res.category : $("fCat").value;
+    const kept = readDetFields();
+    if (!catTouched) $("fCat").value = cat;
+    const fields = (CAT[$("fCat").value] || CAT.other).fields;
+    const det = res.details && typeof res.details === "object" ? res.details : {};
+    const merged = { ...kept };
+    let filled = 0;
+    for (const f of fields) {
+      let v = det[f.k];
+      if (v == null || v === "") continue;
+      if (f.type === "num") { v = Number(v); if (!Number.isFinite(v) || v < 0) continue; v = Math.round(v); }
+      else v = String(v).slice(0, 80);
+      if (kept[f.k] == null || aiFields.has(f.k)) { merged[f.k] = v; aiFields.add(f.k); filled++; }
+    }
+    if (typeof res.title === "string" && res.title.trim() && !$("fTitle").value.trim()) $("fTitle").value = res.title.trim().slice(0, 120);
+    renderDetFields(merged);
+    $("catHint").textContent = "Set by auto-fill. Change it if it's wrong.";
+    setAiStatus(filled ? "Filled " + filled + " detail" + (filled > 1 ? "s" : "") + ". Items marked ✨ came from AI, so double-check them." : "Category set, but Claude wasn't sure about any details. Add them by hand if you like.");
+  } catch (e) {
+    if (e && e.code === "cancelled") { setAiStatus("Stopped."); return; }
+    if (e && ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"].includes(e.code)) sampleFn = null;
+    setAiStatus(ERR_COPY[e && e.code] || "Auto-fill failed for now. Try again in a moment.");
+  } finally { aiCtl = null; }
+}
+
+function savePick(e) {
+  e.preventDefault();
+  const title = $("fTitle").value.trim(), why = $("fWhy").value.trim(), url = $("fUrl").value.trim();
+  if (!title) { $("edErr").textContent = "Add a title so your friends know what this is."; $("fTitle").focus(); return; }
+  if (!why) { $("edErr").textContent = "Add a sentence on why you recommend it."; $("fWhy").focus(); return; }
+  if (!url) { $("edErr").textContent = "Add a link so friends can find it."; $("fUrl").focus(); return; }
+  if (!isSafeUrl(url)) { $("edErr").textContent = "Links need to start with https://"; $("fUrl").focus(); return; }
+  const details = readDetFields();
+  const data = { title: title.slice(0, 120), why: why.slice(0, 600), url, category: $("fCat").value, rating: draftRating, details, aiFields: [...aiFields].filter(k => k in details) };
+  if (editing) Object.assign(editing, data);
+  else state.posts.unshift({ id: uid(), by: state.me, createdAt: Date.now(), likes: [], tried: [], comments: [], ...data });
+  save(); closeEditor();
+  if (!editing && filt.cats.size && !filt.cats.has(data.category)) filt.cats.add(data.category);
+  render();
+}
+
+/* ---------- Wiring ---------- */
+$("fCat").replaceChildren(...CATS.map(c => h("option", { value: c.id }, c.label)));
+$("fCat").addEventListener("change", () => { catTouched = true; const kept = readDetFields(); renderDetFields(kept); $("catHint").textContent = ""; });
+let guessTimer; const debGuess = () => { clearTimeout(guessTimer); guessTimer = setTimeout(updateGuess, 250); };
+$("fUrl").addEventListener("input", debGuess);
+$("fTitle").addEventListener("input", debGuess);
+$("aiBtn").addEventListener("click", runAutofill);
+$("edForm").addEventListener("submit", savePick);
+$("edCancel").addEventListener("click", closeEditor);
+$("editor").addEventListener("close", () => aiCtl?.abort());
+$("addBtn").addEventListener("click", () => openEditor(null));
+$("viewer").addEventListener("change", e => { state.me = e.target.value; pendingDelete = null; save(); render(); });
+let qTimer; $("q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(() => { filt.q = e.target.value.trim(); render(); }, 150); });
+$("sort").addEventListener("change", e => { filt.sort = e.target.value; renderGrid(); });
+$("clearAll").addEventListener("click", clearAll);
+$("filterToggle").addEventListener("click", () => {
+  const f = $("filters"); f.hidden = !f.hidden; $("filterToggle").setAttribute("aria-expanded", String(!f.hidden));
+});
+if (window.matchMedia("(min-width: 900px)").matches) { $("filters").hidden = false; $("filterToggle").setAttribute("aria-expanded", "true"); }
+function renderReset(confirming) {
+  const wrap = $("resetWrap");
+  if (!confirming) { wrap.replaceChildren(h("button", { class: "btn ghost", type: "button", onclick: () => renderReset(true) }, "Reset demo")); return; }
+  wrap.replaceChildren(h("span", { class: "confirm" }, "Erase your changes and restore the examples?",
+    h("button", { class: "btn danger", type: "button", onclick: () => { state = { me: "you", posts: seedPosts(), seedV: 2 }; save(); openComments.clear(); clearAll(); renderReset(false); } }, "Reset"),
+    h("button", { class: "btn ghost", type: "button", onclick: () => renderReset(false) }, "Cancel")));
+}
+renderReset(false);
+
+render();
+})();
+</script>
+</body>
+</html>
