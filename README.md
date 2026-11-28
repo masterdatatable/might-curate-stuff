@@ -1,6 +1,8 @@
 # might curate stuff idk
 
-A place for friends to share what they'd recommend: movies, shows, books, articles, music, podcasts, videos, places, food, products and games. Post a link, say why you like it, and let friends react with 👍, ✅ "I tried it" and comments.
+A home for our group's interesting posts, video essays and articles: things that expand how we think. You don't have to agree with everything shared here, but whenever you have the time, there's always something interesting to read.
+
+Post a link, say why it's worth someone's time, and react with 👍, ✅ "tried it" and comments.
 
 ## How it works
 

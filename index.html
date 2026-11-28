@@ -55,6 +55,7 @@ header.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12p
 }
 .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 14px; cursor: pointer; font-weight: 500; white-space: nowrap; }
 .btn:hover { border-color: var(--muted); }
+a.btn { color: var(--ink); text-decoration: none; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .btn.primary:hover { background: #E3E6F7; border-color: #E3E6F7; }
 .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); padding-inline: 8px; }
@@ -173,6 +174,18 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
 .citem { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 4px; }
 .citem p { margin: 0; overflow-wrap: anywhere; }
 .citem .on { font-size: 0.8125rem; color: var(--muted); }
+.hero { position: relative; margin-top: 18px; padding: 28px 22px 22px; border-radius: 16px; border: 1px solid var(--line); background: radial-gradient(80% 120% at 50% -35%, rgba(200, 204, 234, 0.24), transparent 62%), var(--band); display: grid; gap: 12px; }
+.hero-tag { justify-self: start; font-family: var(--font-label); font-style: italic; font-weight: 700; font-size: 0.875rem; background: #000; color: var(--ink); border-radius: 3px; padding: 2px 8px 3px; }
+.hero-title { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.035em; font-size: clamp(1.9rem, 6.5vw, 3rem); line-height: 1; margin: 0; max-width: 16ch; text-wrap: balance; }
+.hero-text { margin: 0; max-width: 58ch; color: #DCDEE7; font-size: 1rem; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.hero-small { margin: 0; color: var(--muted); font-size: 0.8125rem; }
+.hero-hide { position: absolute; top: 10px; right: 10px; }
+.welcome { max-width: 560px; }
+.welcome .w-lead { margin: 0; color: #DCDEE7; }
+.welcome ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.welcome li { padding: 10px 12px; border-radius: 10px; background: var(--sunk); }
+.welcome li b { color: var(--ink); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: color-mix(in oklab, var(--accent) 35%, var(--line)); } }
 </style>
@@ -183,7 +196,7 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
   <div class="wrap">
     <h1 class="brand"><a class="brand-link" id="homeLink" href="#" title="Home">might curate stuff <span class="idk">idk</span></a></h1>
     <div class="viewer" id="account"></div>
-    <button class="btn primary" id="addBtn" type="button">+ Add a pick</button>
+    <button class="btn primary" id="addBtn" type="button">+ Share something</button>
   </div>
 </header>
 
@@ -191,10 +204,18 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
   <div class="demo-note" id="notice" hidden></div>
 
   <div id="homeView">
+  <section class="hero" id="hero" aria-labelledby="heroTitle">
+    <span class="hero-tag">for curious people</span>
+    <h2 class="hero-title" id="heroTitle">things that expand how we think</h2>
+    <p class="hero-text">Interesting posts, video essays and articles, shared by friends. You don't have to agree with everything here, but whenever you have the time, there's always something interesting to read.</p>
+    <div class="hero-actions" id="heroActions"></div>
+    <p class="hero-small">Know someone who'd like this? Feel free to share the group link with them.</p>
+    <button class="btn ghost hero-hide" id="heroHide" type="button" hidden>hide</button>
+  </section>
   <div class="toolbar">
     <div class="search">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-      <label class="sr" for="q">Search picks</label>
+      <label class="sr" for="q">Search posts</label>
       <input id="q" type="search" placeholder="Search titles, notes, people, details">
     </div>
     <label class="sr" for="sort">Sort</label>
@@ -221,12 +242,34 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
   <section class="grid" id="grid" aria-live="polite"></section>
   </div>
   <section class="profile" id="profileView" hidden></section>
-  <p class="foot"><a href="privacy.html">Privacy</a></p>
+  <p class="foot"><a href="#" id="aboutLink">About this group</a> · <a href="privacy.html">Privacy</a></p>
 </main>
+
+<dialog id="welcome" aria-labelledby="wTitle">
+  <form class="dlg welcome" id="wForm" novalidate>
+    <h2 id="wTitle">welcome</h2>
+    <p class="w-lead">This is a small corner of the internet for sharing things that make us think: posts, video essays, articles and more.</p>
+    <ul>
+      <li><b>Share what made you think.</b> Paste a link, let auto-fill do the rest, and add a line on why it's worth someone's time.</li>
+      <li><b>You don't have to agree.</b> Things here are meant to stretch your thinking, not to convince you. Disagree kindly in the comments.</li>
+      <li><b>Come back whenever.</b> There's no feed to keep up with. Mark things ✅ tried once you've read or watched them.</li>
+    </ul>
+    <div class="field">
+      <label for="wName">Your name on the site</label>
+      <input id="wName" type="text" maxlength="40" autocomplete="nickname">
+      <span class="hint">From your Google account. Change it if you like; you can edit it later on your profile.</span>
+    </div>
+    <div class="err" id="wErr" role="alert"></div>
+    <div class="dlg-actions">
+      <button class="btn" type="submit" value="browse" id="wBrowse">Start reading</button>
+      <button class="btn primary" type="submit" value="share" id="wShare">Share something</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="editor" aria-labelledby="edTitle">
   <form class="dlg" id="edForm" novalidate>
-    <h2 id="edTitle">Add a pick</h2>
+    <h2 id="edTitle">Share something</h2>
     <div class="field">
       <label for="fUrl">Link</label>
       <input id="fUrl" type="url" placeholder="https://… (YouTube, IMDb, Goodreads, Spotify, Google Maps, an article…)" required autocomplete="off">
@@ -234,7 +277,7 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
     </div>
     <div class="field">
       <label for="fTitle">Title</label>
-      <input id="fTitle" type="text" placeholder="e.g. Past Lives" autocomplete="off">
+      <input id="fTitle" type="text" placeholder="e.g. The case for slowing down" autocomplete="off">
     </div>
     <div class="ai-row" id="aiRow">
       <button class="btn primary" type="button" id="aiBtn">✨ Auto-fill details</button>
@@ -252,14 +295,14 @@ a.me-link:hover .who { text-decoration: underline; text-underline-offset: 3px; }
       </div>
     </div>
     <div class="field">
-      <label for="fWhy">Why you recommend it</label>
-      <textarea id="fWhy" placeholder="One or two sentences for your friends"></textarea>
+      <label for="fWhy">Why is it worth someone's time?</label>
+      <textarea id="fWhy" placeholder="What made you think? One or two sentences."></textarea>
     </div>
     <div class="det-fields" id="detFields"></div>
     <div class="err" id="edErr" role="alert"></div>
     <div class="dlg-actions">
       <button class="btn" type="button" id="edCancel">Cancel</button>
-      <button class="btn primary" type="submit" id="edSave">Save pick</button>
+      <button class="btn primary" type="submit" id="edSave">Share it</button>
     </div>
   </form>
 </dialog>
@@ -276,16 +319,16 @@ const SUPABASE_KEY = "sb_publishable_Ru3pMhB5rIwJrYmTVT2xog_DD3KYNrB";
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 const F = (k, label, type = "text", unit = "") => ({ k, label, type, unit });
 const CATS = [
+  { id: "article", label: "Article", c: "#4D7C0F", fields: [F("genre","Topic"), F("wordCount","Word count","num"), F("readingTime","Reading time","num","min"), F("source","Source"), F("author","Author")] },
+  { id: "video", label: "Video", c: "#E11D48", fields: [F("creator","Channel"), F("genre","Topic"), F("length","Length","num","min"), F("language","Language")] },
+  { id: "podcast", label: "Podcast", c: "#9333EA", fields: [F("host","Host"), F("genre","Genre"), F("episodeLength","Episode length","num","min"), F("language","Language")] },
+  { id: "book", label: "Book", c: "#0369A1", fields: [F("genre","Genre"), F("author","Author"), F("pages","Pages","num"), F("year","Year","num")] },
   { id: "movie", label: "Movie", c: "#C2410C", fields: [F("genre","Genre"), F("runtime","Runtime","num","min"), F("language","Language"), F("year","Year","num"), F("director","Director")] },
   { id: "tv", label: "TV Show", c: "#7C3AED", fields: [F("genre","Genre"), F("seasons","Seasons","num"), F("episodes","Episodes","num"), F("episodeLength","Episode length","num","min"), F("language","Language"), F("year","Year","num"), F("whereToWatch","Where to watch")] },
-  { id: "book", label: "Book", c: "#0369A1", fields: [F("genre","Genre"), F("author","Author"), F("pages","Pages","num"), F("year","Year","num")] },
-  { id: "article", label: "Article", c: "#4D7C0F", fields: [F("genre","Topic"), F("wordCount","Word count","num"), F("readingTime","Reading time","num","min"), F("source","Source"), F("author","Author")] },
   { id: "music", label: "Music", c: "#DB2777", fields: [F("artist","Artist"), F("genre","Genre"), F("language","Language"), F("format","Album or single")] },
-  { id: "podcast", label: "Podcast", c: "#9333EA", fields: [F("host","Host"), F("genre","Genre"), F("episodeLength","Episode length","num","min"), F("language","Language")] },
   { id: "place", label: "Place", c: "#0F766E", fields: [F("city","City"), F("type","Type"), F("priceLevel","Price level")] },
   { id: "food", label: "Food", c: "#B45309", fields: [F("city","City"), F("type","Type"), F("cuisine","Cuisine"), F("priceLevel","Price level")] },
   { id: "product", label: "Product", c: "#475569", fields: [F("brand","Brand"), F("type","Type"), F("priceRange","Price range")] },
-  { id: "video", label: "Video", c: "#E11D48", fields: [F("creator","Channel"), F("genre","Topic"), F("length","Length","num","min"), F("language","Language")] },
   { id: "app", label: "App / Game", c: "#2563EB", fields: [F("platform","Platform"), F("genre","Genre"), F("pricing","Free or paid")] },
   { id: "other", label: "Other", c: "#6B7280", fields: [] },
 ];
@@ -310,7 +353,7 @@ async function loadAll() {
   ]);
   if (picks.error || profiles.error) {
     console.error(picks.error || profiles.error);
-    notice("Couldn't load picks right now. Refresh to try again.");
+    notice("Couldn't load posts right now. Refresh to try again.");
     return;
   }
   state.profiles = Object.fromEntries(profiles.data.map(p => [p.id, p]));
@@ -324,6 +367,7 @@ async function loadAll() {
   }));
   state.loaded = true;
   render();
+  maybeWelcome();
 }
 
 async function signIn() {
@@ -540,7 +584,59 @@ function render() {
   $("profileView").hidden = !pid;
   $("addBtn").hidden = !!pid && pid !== state.me;
   if (pid) { renderProfile(pid); return; }
+  renderHero();
   renderCats(); renderFilters(); renderGrid();
+}
+
+/* ---------- Home intro + first-time welcome ---------- */
+const WHATSAPP_URL = "https://chat.whatsapp.com/LZ52daBRtiK9Jndo82ViIS";
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+
+function renderHero() {
+  const hidden = !!state.me && lsGet("mcs.heroHidden") === "1";
+  $("hero").hidden = hidden;
+  if (hidden) return;
+  const copyBtn = h("button", { class: "btn", type: "button", onclick: async () => {
+    try { await navigator.clipboard.writeText(WHATSAPP_URL); copyBtn.textContent = "Copied ✓"; }
+    catch (e) { copyBtn.textContent = WHATSAPP_URL; }
+    setTimeout(() => { copyBtn.textContent = "Copy group link"; }, 2500);
+  } }, "Copy group link");
+  $("heroActions").replaceChildren(
+    state.me
+      ? h("button", { class: "btn primary", type: "button", onclick: () => openEditor(null) }, "+ Share something")
+      : h("button", { class: "btn primary", type: "button", onclick: signIn }, "Sign in with Google to share"),
+    h("a", { class: "btn", href: WHATSAPP_URL, target: "_blank", rel: "noopener noreferrer" }, "Join the WhatsApp group ↗"),
+    copyBtn);
+  $("heroHide").hidden = !state.me;
+}
+
+function maybeWelcome() {
+  if (!state.me || $("welcome").open || $("editor").open) return;
+  const prof = state.profiles[state.me];
+  if (!prof) return;
+  const isNew = prof.created_at && Date.now() - Date.parse(prof.created_at) < 3 * DAY;
+  if (!isNew || lsGet("mcs.welcomed." + state.me)) return;
+  $("wTitle").textContent = "welcome, " + ((prof.name || "").trim().split(/\s+/)[0] || "friend");
+  $("wName").value = prof.name || "";
+  $("wErr").textContent = "";
+  $("welcome").showModal();
+}
+
+async function finishWelcome(e) {
+  e.preventDefault();
+  const action = e.submitter?.value || "browse";
+  const prof = state.profiles[state.me] || {};
+  const val = $("wName").value.replace(/\s+/g, " ").trim();
+  if (!val) { $("wErr").textContent = "Your name can't be empty."; $("wName").focus(); return; }
+  if (val !== prof.name) {
+    const { error } = await sb.from("profiles").update({ name: val }).eq("id", state.me);
+    if (error) { console.error(error); $("wErr").textContent = "Couldn't save your name: " + error.message; return; }
+  }
+  lsSet("mcs.welcomed." + state.me, "1");
+  $("welcome").close();
+  if (val !== prof.name) await loadAll();
+  if (action === "share") openEditor(null);
 }
 
 /* ---------- Profiles: #u-<id> opens a person's page ---------- */
@@ -553,7 +649,7 @@ function profileLink(id) { return h("a", { class: "plink", href: "#u-" + id }, p
 
 function renderProfile(id) {
   const box = $("profileView");
-  const back = h("a", { class: "back", href: "#" }, "← All picks");
+  const back = h("a", { class: "back", href: "#" }, "← All posts");
   if (!state.loaded) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "Loading…"))); return; }
   const prof = state.profiles[id];
   if (!prof) { box.replaceChildren(back, h("div", { class: "empty" }, h("h2", null, "No one here"), h("p", null, "This profile doesn't exist, or the person deleted their account."))); return; }
@@ -599,10 +695,10 @@ function renderProfile(id) {
     h("div", { class: "pinfo" },
       nameBlock,
       h("div", { class: "psub" }, (isMe ? "This is you" : "Member") + (joined ? " · joined " + joined : "")),
-      h("div", { class: "stats" }, stat(picks.length, picks.length === 1 ? "pick" : "picks"), stat(likesReceived, "likes received"), stat(tried.length, "tried"), stat(comments.length, comments.length === 1 ? "comment" : "comments"))),
+      h("div", { class: "stats" }, stat(picks.length, picks.length === 1 ? "post" : "posts"), stat(likesReceived, "likes received"), stat(tried.length, "tried"), stat(comments.length, comments.length === 1 ? "comment" : "comments"))),
     isMe && !editingName ? h("button", { class: "btn", type: "button", onclick: () => { editingName = true; render(); requestAnimationFrame(() => { const i = $("pName"); i?.focus(); i?.select(); }); } }, "Edit name") : null);
 
-  const TABS = [["picks", "Picks", picks.length], ["tried", "Tried", tried.length], ["liked", "Liked", liked.length], ["comments", "Comments", comments.length]];
+  const TABS = [["picks", "Posts", picks.length], ["tried", "Tried", tried.length], ["liked", "Liked", liked.length], ["comments", "Comments", comments.length]];
   const tabs = h("div", { class: "tabs", role: "group", "aria-label": "Activity" }, ...TABS.map(([key, label, n]) =>
     h("button", { class: "chip", type: "button", "aria-pressed": String(profileTab === key), onclick: () => { profileTab = key; render(); } }, label, h("span", { class: "n" }, n))));
 
@@ -616,9 +712,9 @@ function renderProfile(id) {
       : h("div", { class: "empty" }, h("p", null, who + " commented on anything yet."));
   } else {
     const list = { picks, tried, liked }[profileTab];
-    const emptyMsg = { picks: who + " posted any picks yet.", tried: who + " marked anything as tried yet.", liked: who + " liked any picks yet." }[profileTab];
+    const emptyMsg = { picks: who + " shared anything yet.", tried: who + " marked anything as tried yet.", liked: who + " liked any posts yet." }[profileTab];
     body = list.length ? h("section", { class: "grid" }, ...list.map(cardEl)) : h("div", { class: "empty" }, h("p", null, emptyMsg),
-      isMe && profileTab === "picks" ? h("button", { class: "btn primary", type: "button", onclick: () => openEditor(null) }, "+ Add a pick") : null);
+      isMe && profileTab === "picks" ? h("button", { class: "btn primary", type: "button", onclick: () => openEditor(null) }, "+ Share something") : null);
   }
   box.replaceChildren(back, head, tabs, body);
 }
@@ -724,8 +820,8 @@ function cardEl(p) {
 
   let manage = [];
   if (pendingDelete === p.id) {
-    manage = [h("span", { class: "confirm" }, "Delete this pick?",
-      h("button", { class: "btn danger", type: "button", onclick: async () => { const { error } = await sb.from("picks").delete().eq("id", p.id); pendingDelete = null; if (error) return fail(error, "delete that pick"); state.posts = state.posts.filter(x => x.id !== p.id); render(); } }, "Delete"),
+    manage = [h("span", { class: "confirm" }, "Delete this post?",
+      h("button", { class: "btn danger", type: "button", onclick: async () => { const { error } = await sb.from("picks").delete().eq("id", p.id); pendingDelete = null; if (error) return fail(error, "delete that post"); state.posts = state.posts.filter(x => x.id !== p.id); render(); } }, "Delete"),
       h("button", { class: "btn ghost", type: "button", onclick: () => { pendingDelete = null; render(); } }, "Keep"))];
   } else {
     if (canEdit) manage.push(h("button", { class: "btn ghost", type: "button", onclick: () => openEditor(p) }, "Edit"));
@@ -772,12 +868,12 @@ function commentsEl(p) {
 
 function renderGrid() {
   const list = visiblePosts();
-  $("resultCount").textContent = list.length + (list.length === 1 ? " pick" : " picks") + (activeFilterCount() ? " match your filters" : "");
+  $("resultCount").textContent = list.length + (list.length === 1 ? " post" : " posts") + (activeFilterCount() ? " match your filters" : "");
   if (!list.length) {
     $("grid").replaceChildren(h("div", { class: "empty", style: "grid-column: 1 / -1" },
-      h("h2", null, !state.loaded ? "Loading picks…" : state.posts.length ? "Nothing matches those filters" : "No picks yet"),
-      state.loaded ? h("p", null, state.posts.length ? "Try removing a filter or two." : "Add the first thing you'd recommend to your friends.") : null,
-      !state.loaded ? null : state.posts.length ? h("button", { class: "btn", type: "button", onclick: clearAll }, "Clear all filters") : h("button", { class: "btn primary", type: "button", onclick: () => openEditor(null) }, "+ Add a pick")));
+      h("h2", null, !state.loaded ? "Loading posts…" : state.posts.length ? "Nothing matches those filters" : "Nothing shared yet"),
+      state.loaded ? h("p", null, state.posts.length ? "Try removing a filter or two." : "Share the first thing that made you think.") : null,
+      !state.loaded ? null : state.posts.length ? h("button", { class: "btn", type: "button", onclick: clearAll }, "Clear all filters") : h("button", { class: "btn primary", type: "button", onclick: () => { if (!needSignIn("share something")) openEditor(null); } }, "+ Share something")));
     return;
   }
   $("grid").replaceChildren(...list.map(cardEl));
@@ -838,8 +934,8 @@ function openEditor(post) {
   catTouched = !!post;
   aiFields = new Set(post?.aiFields || []);
   draftRating = post?.rating || 0;
-  $("edTitle").textContent = post ? "Edit your pick" : "Add a pick";
-  $("edSave").textContent = post ? "Save changes" : "Save pick";
+  $("edTitle").textContent = post ? "Edit your post" : "Share something";
+  $("edSave").textContent = post ? "Save changes" : "Share it";
   $("fUrl").value = post?.url || "";
   updateTrackWarn();
   $("fTitle").value = post?.title || "";
@@ -909,9 +1005,9 @@ async function savePick(e) {
   e.preventDefault();
   if (needSignIn("post")) { closeEditor(); return; }
   const title = $("fTitle").value.trim(), why = $("fWhy").value.trim(), url = $("fUrl").value.trim();
-  if (!title) { $("edErr").textContent = "Add a title so your friends know what this is."; $("fTitle").focus(); return; }
-  if (!why) { $("edErr").textContent = "Add a sentence on why you recommend it."; $("fWhy").focus(); return; }
-  if (!url) { $("edErr").textContent = "Add a link so friends can find it."; $("fUrl").focus(); return; }
+  if (!title) { $("edErr").textContent = "Add a title so people know what this is."; $("fTitle").focus(); return; }
+  if (!why) { $("edErr").textContent = "Add a line on why it's worth someone's time."; $("fWhy").focus(); return; }
+  if (!url) { $("edErr").textContent = "Add a link so people can find it."; $("fUrl").focus(); return; }
   if (!isSafeUrl(url)) { $("edErr").textContent = "Links need to start with https://"; $("fUrl").focus(); return; }
   const details = readDetFields();
   const row = { title: title.slice(0, 120), why: why.slice(0, 600), url, category: $("fCat").value, rating: draftRating || null, details, ai_fields: [...aiFields].filter(k => k in details) };
@@ -936,7 +1032,7 @@ $("aiBtn").addEventListener("click", runAutofill);
 $("edForm").addEventListener("submit", savePick);
 $("edCancel").addEventListener("click", closeEditor);
 $("editor").addEventListener("close", () => { aiCtl = null; });
-$("addBtn").addEventListener("click", () => { if (!needSignIn("add a pick")) openEditor(null); });
+$("addBtn").addEventListener("click", () => { if (!needSignIn("share something")) openEditor(null); });
 let qTimer; $("q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(() => { filt.q = e.target.value.trim(); render(); }, 150); });
 $("sort").addEventListener("change", e => { filt.sort = e.target.value; renderGrid(); });
 $("clearAll").addEventListener("click", clearAll);
@@ -949,6 +1045,16 @@ $("homeLink").addEventListener("click", e => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 window.addEventListener("popstate", () => render());
+$("heroHide").addEventListener("click", () => { lsSet("mcs.heroHidden", "1"); render(); });
+$("aboutLink").addEventListener("click", e => {
+  e.preventDefault();
+  lsSet("mcs.heroHidden", null);
+  if (location.hash) history.pushState(null, "", location.pathname + location.search);
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+$("wForm").addEventListener("submit", finishWelcome);
+$("welcome").addEventListener("cancel", () => lsSet("mcs.welcomed." + state.me, "1"));
 $("filterToggle").addEventListener("click", () => {
   const f = $("filters"); f.hidden = !f.hidden; $("filterToggle").setAttribute("aria-expanded", String(!f.hidden));
 });

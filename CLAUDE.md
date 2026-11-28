@@ -1,6 +1,8 @@
 # might curate stuff idk
 
-A small website where a group of friends share recommendations (movies, shows, books, articles, music, podcasts, videos, places, food, products, apps/games) and react to each other's picks.
+A small website for a WhatsApp group that shares interesting posts, video essays and articles that expand how we think. Members don't have to agree with what's shared; the idea is that there's always something interesting to read when you have time. Other kinds of recommendations (books, films, music, places…) are welcome too.
+
+UI wording: shared items are **posts** ("share something", "why is it worth someone's time?"). The database table is still called `picks`.
 
 The owner is a beginner programmer. Explain changes in plain language, ask before big decisions, and keep things simple.
 
@@ -21,6 +23,9 @@ The owner is a beginner programmer. Explain changes in plain language, ask befor
 - Reactions: 👍 like, ✅ "I tried it", 💬 comments.
 - Everyone edits/deletes only their own posts and comments; the owner can delete anything.
 - Profiles: `#u-<user id>` shows a person's page (name, stats, tabs for Picks / Tried / Liked / Comments). Anyone can view; people can change only their own display name (`supabase/002_profile_names.sql`).
+- Home page has an intro ("things that expand how we think") with sign-in, **Join the WhatsApp group** (`WHATSAPP_URL` in `index.html`) and Copy group link. Signed-in members can hide it; the footer's "About this group" brings it back.
+- First sign-in (profile younger than 3 days, not yet seen on this device) shows a welcome dialog: the group's three ideas, a display-name box, and "Share something" / "Start reading".
+- Category order puts the group's main formats first: Article, Video, Podcast, Book, then the rest.
 - Browsing should be open to anyone with the link; posting/reacting requires Google sign-in (Stage 2).
 - Filters: category, poster, rating, tried/not tried, genre, language, length, city, price, platform; filters appear only when they apply.
 
